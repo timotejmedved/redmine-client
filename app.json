@@ -38,6 +38,12 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "7e2c54f4-440c-4d12-9e07-f5c29e245bdc"
+      }
+    },
+    "owner": "deltok-technologies"
   }
 }
