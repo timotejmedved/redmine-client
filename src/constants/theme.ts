@@ -1,65 +1,88 @@
+import { Platform, PlatformColor, useColorScheme, type ColorValue } from 'react-native';
+
 /**
- * Below are the colors that are used in the app. The colors are defined in the light and dark mode.
- * There are many other ways to style your app. For example, [Nativewind](https://www.nativewind.dev/), [Tamagui](https://tamagui.dev/), [unistyles](https://unistyl.es/), etc.
+ * Native semantic colors. On iOS these are UIKit system colors, so they follow
+ * light/dark mode, increased contrast and Liquid Glass tinting automatically.
+ * Android uses Material 3 baseline values for the current scheme.
  */
+export type Palette = {
+  label: ColorValue;
+  secondaryLabel: ColorValue;
+  tertiaryLabel: ColorValue;
+  background: ColorValue;
+  groupedBackground: ColorValue;
+  cell: ColorValue;
+  separator: ColorValue;
+  tint: ColorValue;
+  red: ColorValue;
+  green: ColorValue;
+  orange: ColorValue;
+  gray: ColorValue;
+  fill: ColorValue;
+};
 
-import '@/global.css';
+const ios: Palette = {
+  label: PlatformColor('label'),
+  secondaryLabel: PlatformColor('secondaryLabel'),
+  tertiaryLabel: PlatformColor('tertiaryLabel'),
+  background: PlatformColor('systemBackground'),
+  groupedBackground: PlatformColor('systemGroupedBackground'),
+  cell: PlatformColor('secondarySystemGroupedBackground'),
+  separator: PlatformColor('separator'),
+  tint: PlatformColor('systemBlue'),
+  red: PlatformColor('systemRed'),
+  green: PlatformColor('systemGreen'),
+  orange: PlatformColor('systemOrange'),
+  gray: PlatformColor('systemGray'),
+  fill: PlatformColor('tertiarySystemFill'),
+};
 
-import { Platform } from 'react-native';
+const androidLight: Palette = {
+  label: '#1B1B1F',
+  secondaryLabel: '#46464F',
+  tertiaryLabel: '#77767F',
+  background: '#FBF8FF',
+  groupedBackground: '#F3F0F7',
+  cell: '#FFFFFF',
+  separator: '#C7C5D0',
+  tint: '#3D5AFE',
+  red: '#BA1A1A',
+  green: '#1E8E3E',
+  orange: '#E37400',
+  gray: '#77767F',
+  fill: '#E4E1EC',
+};
 
-export const Colors = {
-  light: {
-    text: '#000000',
-    background: '#ffffff',
-    backgroundElement: '#F0F0F3',
-    backgroundSelected: '#E0E1E6',
-    textSecondary: '#60646C',
-  },
-  dark: {
-    text: '#ffffff',
-    background: '#000000',
-    backgroundElement: '#212225',
-    backgroundSelected: '#2E3135',
-    textSecondary: '#B0B4BA',
-  },
-} as const;
+const androidDark: Palette = {
+  label: '#E4E1E6',
+  secondaryLabel: '#C7C5D0',
+  tertiaryLabel: '#918F9A',
+  background: '#131316',
+  groupedBackground: '#131316',
+  cell: '#1F1F23',
+  separator: '#46464F',
+  tint: '#B9C3FF',
+  red: '#FFB4AB',
+  green: '#81C995',
+  orange: '#FDD663',
+  gray: '#918F9A',
+  fill: '#2A2A2F',
+};
 
-export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
-
-export const Fonts = Platform.select({
-  ios: {
-    /** iOS `UIFontDescriptorSystemDesignDefault` */
-    sans: 'system-ui',
-    /** iOS `UIFontDescriptorSystemDesignSerif` */
-    serif: 'ui-serif',
-    /** iOS `UIFontDescriptorSystemDesignRounded` */
-    rounded: 'ui-rounded',
-    /** iOS `UIFontDescriptorSystemDesignMonospaced` */
-    mono: 'ui-monospace',
-  },
-  default: {
-    sans: 'normal',
-    serif: 'serif',
-    rounded: 'normal',
-    mono: 'monospace',
-  },
-  web: {
-    sans: 'var(--font-display)',
-    serif: 'var(--font-serif)',
-    rounded: 'var(--font-rounded)',
-    mono: 'var(--font-mono)',
-  },
-});
+export function usePalette(): Palette {
+  const scheme = useColorScheme();
+  if (Platform.OS === 'ios') return ios;
+  return scheme === 'dark' ? androidDark : androidLight;
+}
 
 export const Spacing = {
   half: 2,
   one: 4,
   two: 8,
-  three: 16,
-  four: 24,
-  five: 32,
-  six: 64,
+  three: 12,
+  four: 16,
+  five: 20,
+  six: 32,
 } as const;
 
-export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;
-export const MaxContentWidth = 800;
+export const Radius = Platform.select({ ios: 26, default: 16 });
