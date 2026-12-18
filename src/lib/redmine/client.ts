@@ -1,14 +1,26 @@
+import { Directory, File, Paths, UploadType } from 'expo-file-system';
+
 import type {
+  Attachment,
   Issue,
   IssueChanges,
   IssueQuery,
+  IssueRelation,
   IssueStatus,
   Membership,
   NamedRef,
   Paged,
   Project,
+  RelationType,
+  SavedQuery,
   SearchResult,
+  TimeEntry,
+  TimeEntryActivity,
+  TimeEntryChanges,
+  TimeEntryQuery,
+  UploadToken,
   User,
+  Version,
 } from './types';
 
 export type Credentials =
@@ -60,6 +72,11 @@ export class RedmineClient {
     readonly baseUrl: string,
     private readonly authHeader: Record<string, string>,
   ) {}
+
+  /** Auth headers for requests made outside `request()`, e.g. by expo-image. */
+  get authHeaders(): Record<string, string> {
+    return { ...this.authHeader };
+  }
 
   static withApiKey(baseUrl: string, apiKey: string) {
     return new RedmineClient(normalizeBaseUrl(baseUrl), { 'X-Redmine-API-Key': apiKey.trim() });
@@ -165,7 +182,16 @@ export class RedmineClient {
   async issue(id: number): Promise<Issue> {
     const { issue } = await this.request<{ issue: Issue }>(
       'GET',
-      `/issues/${id}.json?include=journals,attachments,allowed_statuses`,
+      `/issues/${id}.json?include=journals,attachments,allowed_statuses,children,relations,watchers`,
+    );
+    return issue;
+  }
+
+  /** An issue with its history only: lighter than issue() for background checks. */
+  async issueWithJournals(id: number): Promise<Issue> {
+    const { issue } = await this.request<{ issue: Issue }>(
+      'GET',
+      `/issues/${id}.json?include=journals`,
     );
     return issue;
   }
@@ -179,6 +205,75 @@ export class RedmineClient {
 
   updateIssue(id: number, changes: IssueChanges) {
     return this.request<void>('PUT', `/issues/${id}.json`, { issue: changes });
+  }
+
+  /** Issues by id, any status, for showing related and parent issues (unknown ids are skipped). */
+  async issuesByIds(ids: number[]): Promise<Issue[]> {
+    if (!ids.length) return [];
+    const { issues } = await this.issues({
+      issue_id: [...new Set(ids)].join(','),
+      status_id: '*',
+      limit: 100,
+    });
+    return issues;
+  }
+
+  // Watchers
+  addWatcher(issueId: number, userId: number) {
+    return this.request<void>('POST', `/issues/${issueId}/watchers.json`, { user_id: userId });
+  }
+
+  removeWatcher(issueId: number, userId: number) {
+    return this.request<void>('DELETE', `/issues/${issueId}/watchers/${userId}.json`);
+  }
+
+  // Relations
+  async createRelation(
+    issueId: number,
+    relation: { issue_to_id: number; relation_type: RelationType; delay?: number },
+  ) {
+    const { relation: created } = await this.request<{ relation: IssueRelation }>(
+      'POST',
+      `/issues/${issueId}/relations.json`,
+      { relation },
+    );
+    return created;
+  }
+
+  deleteRelation(relationId: number) {
+    return this.request<void>('DELETE', `/relations/${relationId}.json`);
+  }
+
+  // Project settings used by the issue form
+  /** Versions usable in a project, including ones shared from other projects. */
+  async versions(projectId: number): Promise<Version[]> {
+    const { versions } = await this.request<{ versions: Version[] }>(
+      'GET',
+      `/projects/${projectId}/versions.json`,
+    );
+    return versions;
+  }
+
+  async issueCategories(projectId: number): Promise<NamedRef[]> {
+    const { issue_categories } = await this.request<{ issue_categories: NamedRef[] }>(
+      'GET',
+      `/projects/${projectId}/issue_categories.json?limit=100`,
+    );
+    return issue_categories;
+  }
+
+  // Saved queries
+  async savedQueries(): Promise<SavedQuery[]> {
+    const all: SavedQuery[] = [];
+    for (let offset = 0; offset < 500; offset += 100) {
+      const page = await this.request<Paged<'queries', SavedQuery>>(
+        'GET',
+        `/queries.json${toQuery({ offset, limit: 100 })}`,
+      );
+      all.push(...page.queries);
+      if (all.length >= page.total_count || page.queries.length === 0) break;
+    }
+    return all;
   }
 
   // Enumerations
@@ -202,12 +297,188 @@ export class RedmineClient {
     return issue_priorities;
   }
 
+  async timeEntryActivities(): Promise<TimeEntryActivity[]> {
+    const { time_entry_activities } = await this.request<{
+      time_entry_activities: TimeEntryActivity[];
+    }>('GET', '/enumerations/time_entry_activities.json');
+    return time_entry_activities.filter((a) => a.active !== false);
+  }
+
+  /** Activities enabled for a project (Redmine 4.2+ lets projects override the global list). */
+  async projectActivities(projectId: number): Promise<TimeEntryActivity[] | undefined> {
+    const { project } = await this.request<{
+      project: Project & { time_entry_activities?: TimeEntryActivity[] };
+    }>('GET', `/projects/${projectId}.json?include=time_entry_activities`);
+    return project.time_entry_activities;
+  }
+
+  // Time tracking
+  async timeEntries(query: TimeEntryQuery) {
+    return this.request<Paged<'time_entries', TimeEntry>>(
+      'GET',
+      `/time_entries.json${toQuery({ limit: 25, ...query })}`,
+    );
+  }
+
+  /** Every entry matching the query, following pagination (capped to keep requests bounded). */
+  async allTimeEntries(query: Omit<TimeEntryQuery, 'offset' | 'limit'>, max = 500) {
+    const all: TimeEntry[] = [];
+    for (let offset = 0; offset < max; offset += 100) {
+      const page = await this.timeEntries({ ...query, offset, limit: 100 });
+      all.push(...page.time_entries);
+      if (all.length >= page.total_count || page.time_entries.length === 0) break;
+    }
+    return all;
+  }
+
+  async timeEntry(id: number): Promise<TimeEntry> {
+    const { time_entry } = await this.request<{ time_entry: TimeEntry }>(
+      'GET',
+      `/time_entries/${id}.json`,
+    );
+    return time_entry;
+  }
+
+  async createTimeEntry(entry: TimeEntryChanges & { hours: number }) {
+    const { time_entry } = await this.request<{ time_entry: TimeEntry }>(
+      'POST',
+      '/time_entries.json',
+      { time_entry: entry },
+    );
+    return time_entry;
+  }
+
+  updateTimeEntry(id: number, changes: TimeEntryChanges) {
+    return this.request<void>('PUT', `/time_entries/${id}.json`, { time_entry: changes });
+  }
+
+  deleteTimeEntry(id: number) {
+    return this.request<void>('DELETE', `/time_entries/${id}.json`);
+  }
+
   // Search
   async searchIssues(q: string, offset = 0) {
     return this.request<Paged<'results', SearchResult>>(
       'GET',
       `/search.json${toQuery({ q, issues: 1, offset, limit: 25 })}`,
     );
+  }
+
+  // Attachments
+  /**
+   * Sends a file to POST /uploads.json and returns a token to attach it with
+   * (`uploads` in createIssue/updateIssue). Tokens expire if never attached.
+   */
+  async uploadFile(
+    file: File,
+    filename: string,
+    contentType?: string,
+    options?: { onProgress?: (fraction: number) => void; signal?: AbortSignal },
+  ): Promise<UploadToken> {
+    let result;
+    try {
+      result = await file.upload(`${this.baseUrl}/uploads.json${toQuery({ filename })}`, {
+        httpMethod: 'POST',
+        uploadType: UploadType.BINARY_CONTENT,
+        headers: {
+          Accept: 'application/json',
+          // Redmine only accepts uploads sent as raw octet-stream bodies.
+          'Content-Type': 'application/octet-stream',
+          ...this.authHeader,
+        },
+        // Report while the app is open; a background session can be deferred by iOS.
+        sessionType: 'foreground',
+        signal: options?.signal,
+        onProgress: options?.onProgress
+          ? ({ bytesSent, totalBytes }) =>
+              totalBytes > 0 && options.onProgress?.(Math.min(1, bytesSent / totalBytes))
+          : undefined,
+      });
+    } catch (error) {
+      if ((error as Error).name === 'AbortError') throw error;
+      throw new RedmineError(`Could not upload ${filename}. Check your connection.`);
+    }
+
+    let json: unknown;
+    try {
+      json = result.body ? JSON.parse(result.body) : undefined;
+    } catch {
+      json = undefined;
+    }
+    if (result.status < 200 || result.status >= 300) {
+      throw new RedmineError(
+        describeErrors(json) ??
+          (result.status === 413
+            ? `${filename} is too large for the server.`
+            : result.status === 403
+              ? 'You do not have permission to add attachments.'
+              : `Upload failed (${result.status}).`),
+        result.status,
+      );
+    }
+    const token = (json as { upload?: { token?: string } } | undefined)?.upload?.token;
+    if (!token) throw new RedmineError('The server did not return an upload token.');
+    return { token, filename, content_type: contentType || undefined };
+  }
+
+  async deleteAttachment(id: number) {
+    await this.request<void>('DELETE', `/attachments/${id}.json`);
+    try {
+      const cached = new Directory(Paths.cache, 'attachments', String(id));
+      if (cached.exists) cached.delete();
+    } catch {
+      // A stale cache entry is harmless.
+    }
+  }
+
+  /**
+   * Built from baseUrl rather than the API's content_url, which uses the server's
+   * configured host name and can point somewhere this device can't reach.
+   */
+  attachmentUrl(attachment: Pick<Attachment, 'id' | 'filename'>) {
+    return `${this.baseUrl}/attachments/download/${attachment.id}/${encodeURIComponent(attachment.filename)}`;
+  }
+
+  /** Server-rendered thumbnail (needs ImageMagick on the server; 404 otherwise). */
+  attachmentThumbnailUrl(attachment: Pick<Attachment, 'id'>, size = 200) {
+    return `${this.baseUrl}/attachments/thumbnail/${attachment.id}/${size}`;
+  }
+
+  /** Downloads an attachment into the cache (reusing an earlier download) and returns it. */
+  async downloadAttachment(
+    attachment: Attachment,
+    options?: { onProgress?: (fraction: number) => void; signal?: AbortSignal },
+  ): Promise<File> {
+    const dir = new Directory(Paths.cache, 'attachments', String(attachment.id));
+    dir.create({ intermediates: true, idempotent: true });
+    // Attachments never change once uploaded, so a complete cached copy is current.
+    const target = new File(dir, attachment.filename.replace(/[/\\]/g, '_'));
+    if (target.exists && target.size === attachment.filesize) return target;
+    try {
+      return await File.downloadFileAsync(this.attachmentUrl(attachment), target, {
+        headers: this.authHeader,
+        idempotent: true,
+        signal: options?.signal,
+        onProgress: options?.onProgress
+          ? ({ bytesWritten, totalBytes }) => {
+              const total = totalBytes > 0 ? totalBytes : attachment.filesize;
+              if (total > 0) options.onProgress?.(Math.min(1, bytesWritten / total));
+            }
+          : undefined,
+      });
+    } catch (error) {
+      if ((error as Error).name === 'AbortError') throw error;
+      const message = (error as Error).message ?? '';
+      const status = /\b(401|403|404)\b/.exec(message)?.[1];
+      throw new RedmineError(
+        status === '404'
+          ? 'This attachment no longer exists.'
+          : status
+            ? 'You do not have permission to download this attachment.'
+            : `Could not download ${attachment.filename}. Check your connection.`,
+        status ? Number(status) : undefined,
+      );
+    }
   }
 
   issueUrl(id: number) {

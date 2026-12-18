@@ -1,8 +1,9 @@
 import { Link, Stack } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useMemo, useState } from 'react';
-import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 
+import { PressableRow } from '@/components/pressable-row';
 import { ErrorView, LoadingView, MessageView } from '@/components/state-views';
 import { Spacing, usePalette } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';
@@ -72,12 +73,10 @@ export default function ProjectsScreen() {
         )}
         renderItem={({ item: { project, depth } }) => (
           <Link href={href.project(project.id)} asChild>
-            <Pressable
-              android_ripple={{ color: palette.fill }}
-              style={({ pressed }) => [
+            <PressableRow
+              contentStyle={[
                 styles.row,
-                { paddingLeft: Spacing.four + depth * 20, backgroundColor: palette.cell },
-                pressed && { backgroundColor: palette.fill },
+                { paddingLeft: Spacing.four + depth * 20, backgroundColor: palette.background },
               ]}>
               <SymbolView
                 name={{
@@ -106,7 +105,7 @@ export default function ProjectsScreen() {
                 weight="semibold"
                 tintColor={palette.tertiaryLabel}
               />
-            </Pressable>
+            </PressableRow>
           </Link>
         )}
         ListEmptyComponent={

@@ -23,8 +23,27 @@ export function useIssueActions() {
     }
   }
 
+  async function setWatching(id: number, watching: boolean) {
+    try {
+      if (watching) await client.addWatcher(id, user.id);
+      else await client.removeWatcher(id, user.id);
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      notifyIssuesChanged(id);
+      return true;
+    } catch (error) {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      Alert.alert(
+        watching ? 'Could Not Watch Issue' : 'Could Not Stop Watching',
+        (error as Error).message,
+      );
+      return false;
+    }
+  }
+
   return {
     update,
+    watch: (id: number) => setWatching(id, true),
+    unwatch: (id: number) => setWatching(id, false),
     assignToMe: (id: number) => update(id, { assigned_to_id: user.id }),
     setStatus: (id: number, statusId: number) => update(id, { status_id: statusId }),
     openInBrowser: (id: number) => WebBrowser.openBrowserAsync(client.issueUrl(id)),

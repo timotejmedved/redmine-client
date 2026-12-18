@@ -1,7 +1,8 @@
 import { Link } from 'expo-router';
 import { memo } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
+import { PressableRow } from '@/components/pressable-row';
 import { StatusPill } from '@/components/status-pill';
 import { Spacing, usePalette } from '@/constants/theme';
 import { timeAgo } from '@/lib/format';
@@ -27,13 +28,7 @@ export const IssueRow = memo(function IssueRow({ issue, showProject = true }: Pr
   return (
     <Link href={href.issue(issue.id)} asChild>
       <Link.Trigger>
-        <Pressable
-          android_ripple={{ color: palette.fill }}
-          style={({ pressed }) => [
-            styles.row,
-            { backgroundColor: palette.cell },
-            pressed && Platform.OS === 'ios' && { backgroundColor: palette.fill },
-          ]}>
+        <PressableRow contentStyle={[styles.row, { backgroundColor: palette.background }]}>
           <View style={styles.topLine}>
             <Text style={[styles.ref, { color: palette.secondaryLabel }]} numberOfLines={1}>
               {issue.tracker.name} #{issue.id}
@@ -53,7 +48,7 @@ export const IssueRow = memo(function IssueRow({ issue, showProject = true }: Pr
               </Text>
             ) : null}
           </View>
-        </Pressable>
+        </PressableRow>
       </Link.Trigger>
       <Link.Preview />
       <Link.Menu>

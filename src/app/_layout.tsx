@@ -4,8 +4,12 @@ import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
 
 import { AuthProvider, useAuth } from '@/lib/auth';
+// Defines the background update task; it must exist before anything mounts.
+import '@/lib/issue-updates';
 
 void SplashScreen.preventAutoHideAsync();
+
+const legalScreenOptions = { headerShown: true, headerBackButtonDisplayMode: 'minimal' } as const;
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
@@ -36,6 +40,11 @@ function RootNavigator() {
       <Stack.Protected guard={!session}>
         <Stack.Screen name="sign-in" options={{ headerShown: true }} />
       </Stack.Protected>
+      {/* Reachable signed in (Account → Legal) and signed out (sign-in screen). */}
+      <Stack.Screen name="legal/privacy" options={legalScreenOptions} />
+      <Stack.Screen name="legal/terms" options={legalScreenOptions} />
+      <Stack.Screen name="legal/notice" options={legalScreenOptions} />
+      <Stack.Screen name="legal/licenses" options={legalScreenOptions} />
     </Stack>
   );
 }

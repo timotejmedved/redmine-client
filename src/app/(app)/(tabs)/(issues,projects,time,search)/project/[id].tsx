@@ -2,7 +2,7 @@ import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
 import { IssueList } from '@/components/issue-list';
-import { FilterMenu, ToolbarButton } from '@/components/toolbar';
+import { filterMenu, toolbarButton } from '@/components/toolbar';
 import { useAsync } from '@/hooks/use-async';
 import { useSession } from '@/lib/auth';
 import type { IssueStatusFilter } from '@/lib/redmine/types';
@@ -20,14 +20,14 @@ export default function ProjectScreen() {
     <>
       <Stack.Title large>{project?.name ?? ''}</Stack.Title>
       <Stack.Toolbar placement="right">
-        <FilterMenu status={status} onStatusChange={setStatus} sort={sort} onSortChange={setSort} />
-        <ToolbarButton
-          sf="plus"
-          label="New"
-          onPress={() =>
-            router.push({ pathname: '/new-issue', params: { projectId: String(projectId) } })
-          }
-        />
+        {filterMenu({ status, onStatusChange: setStatus, sort, onSortChange: setSort })}
+        {toolbarButton({
+          key: 'new',
+          sf: 'plus',
+          label: 'New Issue',
+          onPress: () =>
+            router.push({ pathname: '/new-issue', params: { projectId: String(projectId) } }),
+        })}
       </Stack.Toolbar>
       <IssueList
         query={{ project_id: projectId, status_id: status, sort }}

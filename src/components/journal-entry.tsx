@@ -1,9 +1,11 @@
+import { SymbolView } from 'expo-symbols';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { RichText } from '@/components/rich-text';
 import { Spacing, usePalette } from '@/constants/theme';
 import { formatDateTime, timeAgo } from '@/lib/format';
 import { useMetadata, type Metadata } from '@/lib/metadata';
-import type { Journal, JournalDetail } from '@/lib/redmine/types';
+import type { Attachment, Journal, JournalDetail } from '@/lib/redmine/types';
 
 const ATTR_LABELS: Record<string, string> = {
   status_id: 'Status',
@@ -58,7 +60,14 @@ function describe(meta: Metadata, d: JournalDetail): string {
   return `${label} cleared`;
 }
 
-export function JournalEntry({ journal }: { journal: Journal }) {
+export function JournalEntry({
+  journal,
+  attachments,
+}: {
+  journal: Journal;
+  /** The issue's attachments, for images and attachment: links in the comment. */
+  attachments?: Attachment[];
+}) {
   const palette = usePalette();
   const meta = useMetadata();
   const initials = journal.user.name
@@ -89,10 +98,20 @@ export function JournalEntry({ journal }: { journal: Journal }) {
             {describe(meta, d)}
           </Text>
         ))}
+        {journal.private_notes ? (
+          <View style={styles.private}>
+            <SymbolView
+              name={{ ios: 'lock.fill', android: 'lock', web: 'lock' }}
+              size={12}
+              tintColor={palette.orange}
+            />
+            <Text style={[styles.privateText, { color: palette.orange }]}>Private comment</Text>
+          </View>
+        ) : null}
         {journal.notes ? (
-          <Text style={[styles.notes, { color: palette.label }]} selectable>
-            {journal.notes}
-          </Text>
+          <View style={styles.notes}>
+            <RichText text={journal.notes} attachments={attachments} fontSize={15} />
+          </View>
         ) : null}
       </View>
     </View>
@@ -119,5 +138,7 @@ const styles = StyleSheet.create({
   author: { fontSize: 15, fontWeight: '600', flexShrink: 1 },
   time: { fontSize: 13 },
   change: { fontSize: 14 },
-  notes: { fontSize: 15, lineHeight: 21, marginTop: 2 },
+  notes: { marginTop: 2 },
+  private: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  privateText: { fontSize: 13, fontWeight: '600' },
 });

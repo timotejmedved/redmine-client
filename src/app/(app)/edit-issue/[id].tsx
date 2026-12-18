@@ -1,6 +1,7 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 
-import { IssueForm } from '@/components/issue-form';
+import { IssueForm, valuesFromIssue } from '@/components/issue-form';
+import { SheetHeader } from '@/components/sheet-header';
 import { ErrorView, LoadingView } from '@/components/state-views';
 import { useAsync } from '@/hooks/use-async';
 import { useSession } from '@/lib/auth';
@@ -14,27 +15,24 @@ export default function EditIssueScreen() {
     client.issue(issueId),
   );
 
-  if (error) return <ErrorView error={error} onRetry={refresh} />;
-  if (!issue) return <LoadingView />;
+  if (error || !issue) {
+    return (
+      <>
+        <SheetHeader title={`Edit #${issueId}`} onCancel={() => router.back()} />
+        {error ? <ErrorView error={error} onRetry={refresh} /> : <LoadingView />}
+      </>
+    );
+  }
 
   return (
     <IssueForm
       issue={issue}
-      initial={{
-        projectId: issue.project.id,
-        trackerId: issue.tracker.id,
-        statusId: issue.status.id,
-        priorityId: issue.priority.id,
-        assigneeId: issue.assigned_to?.id ?? 0,
-        subject: issue.subject,
-        description: issue.description ?? '',
-        doneRatio: issue.done_ratio,
-        notes: '',
-      }}
+      initial={valuesFromIssue(issue)}
       onSubmit={async (changes) => {
         if (Object.keys(changes).length === 0) return;
         await client.updateIssue(issueId, changes);
-        notifyIssuesChanged(issueId);
+        // A new parent changes the old and new parents' subtask lists too.
+        notifyIssuesChanged('parent_issue_id' in changes ? undefined : issueId);
       }}
     />
   );

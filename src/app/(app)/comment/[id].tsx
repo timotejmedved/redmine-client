@@ -1,10 +1,12 @@
-import { FieldGroup, Host, TextInput } from '@expo/ui';
+import { FieldGroup, Host, Switch, TextInput } from '@expo/ui';
 import * as Haptics from 'expo-haptics';
-import { Stack, router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert } from 'react-native';
 
-import { ToolbarButton } from '@/components/toolbar';
+import { AttachmentsSection, FootnoteText } from '@/components/form';
+import { SheetHeader } from '@/components/sheet-header';
+import { useUploads } from '@/lib/attachments';
 import { useSession } from '@/lib/auth';
 import { notifyIssuesChanged } from '@/lib/events';
 
@@ -13,14 +15,21 @@ export default function CommentScreen() {
   const issueId = Number(id);
   const { client } = useSession();
   const [text, setText] = useState('');
+  const [isPrivate, setIsPrivate] = useState(false);
   const [sending, setSending] = useState(false);
+  const uploads = useUploads();
+  const notes = text.trim();
+  const canSend =
+    (notes.length > 0 || uploads.tokens.length > 0) && !uploads.isUploading && !uploads.hasErrors;
 
   async function send() {
-    const notes = text.trim();
-    if (!notes || sending) return;
+    if (!canSend || sending) return;
     setSending(true);
     try {
-      await client.updateIssue(issueId, { notes });
+      await client.updateIssue(issueId, {
+        ...(notes ? { notes, ...(isPrivate ? { private_notes: true } : null) } : null),
+        ...(uploads.tokens.length ? { uploads: uploads.tokens } : null),
+      });
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       notifyIssuesChanged(issueId);
       router.back();
@@ -33,19 +42,15 @@ export default function CommentScreen() {
 
   return (
     <>
-      <Stack.Title>{`Comment on #${issueId}`}</Stack.Title>
-      <Stack.Toolbar placement="left">
-        <ToolbarButton sf="xmark" label="Cancel" onPress={() => router.back()} />
-      </Stack.Toolbar>
-      <Stack.Toolbar placement="right">
-        <ToolbarButton
-          sf="arrow.up"
-          label="Send"
-          variant="prominent"
-          disabled={!text.trim() || sending}
-          onPress={() => void send()}
-        />
-      </Stack.Toolbar>
+      <SheetHeader
+        title={`Comment on #${issueId}`}
+        onCancel={() => router.back()}
+        onDone={() => void send()}
+        doneDisabled={!canSend}
+        busy={sending}
+        doneIcon="arrow.up"
+        doneLabel="Send"
+      />
       <Host style={{ flex: 1 }}>
         <FieldGroup>
           <FieldGroup.Section>
@@ -56,7 +61,16 @@ export default function CommentScreen() {
               numberOfLines={6}
               autoFocus
             />
+            <Switch label="Private Comment" value={isPrivate} onValueChange={setIsPrivate} />
+            <FieldGroup.SectionFooter>
+              <FootnoteText>
+                {isPrivate
+                  ? 'Only people allowed to see private notes will see this comment. If you aren’t allowed to post private notes, the server posts it as a regular comment.'
+                  : 'Everyone who can see this issue will see your comment.'}
+              </FootnoteText>
+            </FieldGroup.SectionFooter>
           </FieldGroup.Section>
+          <AttachmentsSection uploads={uploads} />
         </FieldGroup>
       </Host>
     </>

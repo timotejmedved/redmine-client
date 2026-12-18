@@ -1,13 +1,35 @@
-import { Button, FieldGroup, Host, Picker, TextInput } from '@expo/ui';
+import { Button, FieldGroup, Host, Picker, Text, TextInput } from '@expo/ui';
+import { fillMaxWidth } from '@expo/ui/jetpack-compose/modifiers';
+import {
+  controlSize,
+  frame,
+  listRowBackground,
+  listRowInsets,
+} from '@expo/ui/swift-ui/modifiers';
 import * as Haptics from 'expo-haptics';
-import { Stack } from 'expo-router';
+import { Stack, router } from 'expo-router';
 import { useState } from 'react';
-import { Alert } from 'react-native';
+import { Alert, Platform } from 'react-native';
 
 import { FootnoteText } from '@/components/form';
+import { APP_INFO } from '@/constants/app-info';
 import { useAuth } from '@/lib/auth';
 
 type Method = 'apiKey' | 'password';
+
+/**
+ * A full-width prominent button that stands on the form background instead of
+ * sitting as a row inside a card: no row background or insets on iOS, and
+ * stretched to the row's width on Android.
+ */
+const primaryButtonModifiers =
+  Platform.OS === 'ios'
+    ? [
+        controlSize('large'),
+        listRowBackground('clear'),
+        listRowInsets({ top: 0, leading: 0, bottom: 0, trailing: 0 }),
+      ]
+    : [fillMaxWidth()];
 
 export default function SignInScreen() {
   const { signIn } = useAuth();
@@ -42,7 +64,7 @@ export default function SignInScreen() {
 
   return (
     <>
-      <Stack.Title large>Redmine</Stack.Title>
+      <Stack.Title large>{APP_INFO.appName}</Stack.Title>
       <Host style={{ flex: 1 }}>
         <FieldGroup>
           <FieldGroup.Section title="Server">
@@ -107,10 +129,36 @@ export default function SignInScreen() {
 
           <FieldGroup.Section>
             <Button
-              label={busy ? 'Signing In…' : 'Sign In'}
               onPress={() => void submit()}
               disabled={!canSubmit || busy}
+              modifiers={primaryButtonModifiers}>
+              <Text
+                textStyle={{ fontWeight: '600' }}
+                modifiers={Platform.OS === 'ios' ? [frame({ maxWidth: Infinity })] : undefined}>
+                {busy ? 'Signing In…' : 'Sign In'}
+              </Text>
+            </Button>
+            <FieldGroup.SectionFooter>
+              <FootnoteText>
+                Your credentials are sent only to your Redmine server and never to us.
+              </FootnoteText>
+            </FieldGroup.SectionFooter>
+          </FieldGroup.Section>
+
+          <FieldGroup.Section>
+            <Button
+              variant="text"
+              label="Privacy Policy"
+              onPress={() => router.push('/legal/privacy')}
             />
+            <Button
+              variant="text"
+              label="Terms of Use"
+              onPress={() => router.push('/legal/terms')}
+            />
+            <FieldGroup.SectionFooter>
+              <FootnoteText>{`${APP_INFO.appName} by Deltok.si`}</FootnoteText>
+            </FieldGroup.SectionFooter>
           </FieldGroup.Section>
         </FieldGroup>
       </Host>

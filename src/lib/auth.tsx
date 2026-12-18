@@ -1,15 +1,19 @@
 import * as SecureStore from 'expo-secure-store';
 import { createContext, use, useEffect, useMemo, useState, type ReactNode } from 'react';
 
+import { disableIssueUpdates } from './issue-updates';
+import { clearTimerSurfaces } from './timer-surfaces';
 import { RedmineClient, RedmineError, normalizeBaseUrl, type Credentials } from './redmine/client';
 import type { User } from './redmine/types';
+import {
+  deleteStoredSession,
+  readStoredSession,
+  writeStoredSession,
+  type StoredSession,
+} from './session-store';
 
-const STORE_KEY = 'redmine.session';
-const storeOptions: SecureStore.SecureStoreOptions = {
-  keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY,
-};
-
-type StoredSession = { baseUrl: string; apiKey: string };
+/** Other on-device data tied to a session, removed on sign-out (see lib/timer.tsx). */
+const SESSION_DATA_KEYS = ['redmine.timer'];
 
 export type Session = {
   baseUrl: string;
@@ -35,9 +39,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let cancelled = false;
     (async () => {
       try {
-        const raw = await SecureStore.getItemAsync(STORE_KEY, storeOptions);
-        if (!raw) return;
-        const stored = JSON.parse(raw) as StoredSession;
+        const stored = await readStoredSession();
+        if (!stored) return;
         const client = RedmineClient.withApiKey(stored.baseUrl, stored.apiKey);
         try {
           const user = await client.currentUser();
@@ -46,7 +49,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           // Only drop the saved key when the server rejects it; stay signed in
           // offline with a placeholder user so the app can retry later.
           if (error instanceof RedmineError && error.status === 401) {
-            await SecureStore.deleteItemAsync(STORE_KEY, storeOptions);
+            await deleteStoredSession();
           } else if (!cancelled) {
             setSession({
               baseUrl: client.baseUrl,
@@ -94,11 +97,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
 
         const stored: StoredSession = { baseUrl, apiKey };
-        await SecureStore.setItemAsync(STORE_KEY, JSON.stringify(stored), storeOptions);
+        await writeStoredSession(stored);
         setSession({ baseUrl, user, client: RedmineClient.withApiKey(baseUrl, apiKey) });
       },
       async signOut() {
-        await SecureStore.deleteItemAsync(STORE_KEY, storeOptions);
+        await deleteStoredSession();
+        clearTimerSurfaces();
+        // Leave nothing from this server on the device (the Privacy Policy promises it).
+        await Promise.all([
+          disableIssueUpdates().catch(() => {}),
+          ...SESSION_DATA_KEYS.map((key) => SecureStore.deleteItemAsync(key).catch(() => {})),
+        ]);
         setSession(null);
       },
     }),
