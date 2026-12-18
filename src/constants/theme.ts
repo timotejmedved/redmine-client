@@ -21,21 +21,26 @@ export type Palette = {
   fill: ColorValue;
 };
 
-const ios: Palette = {
-  label: PlatformColor('label'),
-  secondaryLabel: PlatformColor('secondaryLabel'),
-  tertiaryLabel: PlatformColor('tertiaryLabel'),
-  background: PlatformColor('systemBackground'),
-  groupedBackground: PlatformColor('systemGroupedBackground'),
-  cell: PlatformColor('secondarySystemGroupedBackground'),
-  separator: PlatformColor('separator'),
-  tint: PlatformColor('systemBlue'),
-  red: PlatformColor('systemRed'),
-  green: PlatformColor('systemGreen'),
-  orange: PlatformColor('systemOrange'),
-  gray: PlatformColor('systemGray'),
-  fill: PlatformColor('tertiarySystemFill'),
-};
+// Built only on iOS: react-native-web has no PlatformColor, and the web server
+// export (run as part of every native release bundle) evaluates this module.
+const ios: Palette | null =
+  Platform.OS === 'ios'
+    ? {
+        label: PlatformColor('label'),
+        secondaryLabel: PlatformColor('secondaryLabel'),
+        tertiaryLabel: PlatformColor('tertiaryLabel'),
+        background: PlatformColor('systemBackground'),
+        groupedBackground: PlatformColor('systemGroupedBackground'),
+        cell: PlatformColor('secondarySystemGroupedBackground'),
+        separator: PlatformColor('separator'),
+        tint: PlatformColor('systemBlue'),
+        red: PlatformColor('systemRed'),
+        green: PlatformColor('systemGreen'),
+        orange: PlatformColor('systemOrange'),
+        gray: PlatformColor('systemGray'),
+        fill: PlatformColor('tertiarySystemFill'),
+      }
+    : null;
 
 const androidLight: Palette = {
   label: '#1B1B1F',
@@ -71,7 +76,7 @@ const androidDark: Palette = {
 
 export function usePalette(): Palette {
   const scheme = useColorScheme();
-  if (Platform.OS === 'ios') return ios;
+  if (ios) return ios;
   return scheme === 'dark' ? androidDark : androidLight;
 }
 
