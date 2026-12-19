@@ -1,0 +1,4 @@
+__DOMAIN__ {
+	encode gzip
+	reverse_proxy redmine:3000
+}

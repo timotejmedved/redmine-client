@@ -1,0 +1,21 @@
+[Unit]
+Description=Redmine demo: Redmine
+Requires=redmine-db.service
+After=redmine-db.service
+
+[Container]
+ContainerName=redmine
+Image=docker.io/library/redmine:7.0
+Network=redmine.network
+Volume=redmine-files.volume:/usr/src/redmine/files
+EnvironmentFile=/etc/redmine/redmine.env
+Environment=REDMINE_DB_POSTGRES=redmine-db REDMINE_DB_USERNAME=redmine REDMINE_DB_DATABASE=redmine
+
+[Service]
+# The entrypoint runs migrations and exits if the database is not up yet.
+Restart=always
+RestartSec=5
+TimeoutStartSec=900
+
+[Install]
+WantedBy=multi-user.target
