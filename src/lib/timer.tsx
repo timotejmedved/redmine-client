@@ -14,9 +14,8 @@ import { Alert } from 'react-native';
 
 import { useSession } from './auth';
 import { elapsedToHours, formatElapsed } from './format';
+import { timerKey } from './session-store';
 import { syncTimerSurfaces } from './timer-surfaces';
-
-const STORE_KEY = 'redmine.timer';
 
 export type RunningTimer = {
   issueId: number;
@@ -25,8 +24,6 @@ export type RunningTimer = {
   startedAt: number;
 };
 
-type Stored = RunningTimer & { baseUrl: string };
-
 type TimerContextValue = {
   timer: RunningTimer | null;
   setTimer: (timer: RunningTimer | null) => void;
@@ -34,26 +31,28 @@ type TimerContextValue = {
 
 const TimerContext = createContext<TimerContextValue | null>(null);
 
-/** Holds the single running stopwatch and persists it on the device, per server. */
+/**
+ * Holds the account's running stopwatch and persists it on the device. Every
+ * account has its own; the widget and Live Activity show the current account's.
+ */
 export function TimerProvider({ children }: { children: ReactNode }) {
-  const { baseUrl } = useSession();
+  const { accountId } = useSession();
+  const storeKey = timerKey(accountId);
   const [timer, setTimerState] = useState<RunningTimer | null>(null);
   /** The saved timer has been read, so `timer` is the real state, not the initial null. */
   const [restored, setRestored] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
-    SecureStore.getItemAsync(STORE_KEY)
+    SecureStore.getItemAsync(storeKey)
       .then((raw) => {
         if (cancelled || !raw) return;
-        const stored = JSON.parse(raw) as Stored;
-        if (stored.baseUrl === baseUrl) {
-          setTimerState({
-            issueId: stored.issueId,
-            subject: stored.subject,
-            startedAt: stored.startedAt,
-          });
-        }
+        const stored = JSON.parse(raw) as RunningTimer;
+        setTimerState({
+          issueId: stored.issueId,
+          subject: stored.subject,
+          startedAt: stored.startedAt,
+        });
       })
       .catch(() => {})
       .finally(() => {
@@ -62,17 +61,17 @@ export function TimerProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [baseUrl]);
+  }, [storeKey]);
 
   const setTimer = useCallback(
     (next: RunningTimer | null) => {
       setTimerState(next);
       const write = next
-        ? SecureStore.setItemAsync(STORE_KEY, JSON.stringify({ ...next, baseUrl } satisfies Stored))
-        : SecureStore.deleteItemAsync(STORE_KEY);
+        ? SecureStore.setItemAsync(storeKey, JSON.stringify(next satisfies RunningTimer))
+        : SecureStore.deleteItemAsync(storeKey);
       write.catch(() => {});
     },
-    [baseUrl],
+    [storeKey],
   );
 
   // Keep the widget and Live Activity in step, including after a relaunch.

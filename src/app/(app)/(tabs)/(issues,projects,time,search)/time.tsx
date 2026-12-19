@@ -2,6 +2,7 @@ import { Stack, router } from 'expo-router';
 import { useMemo } from 'react';
 import { RefreshControl, SectionList, StyleSheet, Text, View } from 'react-native';
 
+import { useAccountHeader } from '@/components/account-switcher';
 import { ErrorView, LoadingView, MessageView } from '@/components/state-views';
 import { TimeEntryRow } from '@/components/time-entry-row';
 import { TimerCard } from '@/components/timer-card';
@@ -20,6 +21,7 @@ type Section = { day: string; total: number; data: TimeEntry[] };
 
 export default function TimeScreen() {
   const { client } = useSession();
+  const accountHeader = useAccountHeader();
   const palette = usePalette();
 
   const { data, error, isLoading, isRefreshing, refresh, reload } = useAsync(
@@ -53,6 +55,7 @@ export default function TimeScreen() {
   return (
     <>
       <Stack.Title large>Time</Stack.Title>
+      {accountHeader.toolbar}
       <Stack.Toolbar placement="right">
         {toolbarButton({ sf: 'plus', label: 'Log Time', onPress: () => router.push('/log-time') })}
       </Stack.Toolbar>
@@ -83,6 +86,7 @@ export default function TimeScreen() {
         )}
         ListHeaderComponent={
           <View style={styles.header}>
+            {accountHeader.subtitle}
             <TimerCard />
             {data ? (
               <View style={styles.stats}>

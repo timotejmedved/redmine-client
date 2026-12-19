@@ -6,7 +6,10 @@
  * since the last check, and shows a local notification for each change made by
  * someone else. The OS decides when the task runs: at best every 15 minutes on
  * Android, and less often (sometimes hours) on iOS. Nothing leaves the device
- * except requests to the user's own Redmine server.
+ * except requests to the user's own Redmine servers.
+ *
+ * Each signed-in account has its own setting; one task checks every account
+ * that has it on.
  *
  * The task is defined when this module loads, so it must be imported early
  * (see app/_layout.tsx): a background launch mounts no components.
@@ -20,7 +23,7 @@ import { Platform } from 'react-native';
 
 import { RedmineClient } from './redmine/client';
 import type { Issue, IssueQuery, Journal, JournalDetail, NamedRef } from './redmine/types';
-import { readStoredSession, secureStoreOptions } from './session-store';
+import { readAccounts, readApiKey, secureStoreOptions, serverLabel } from './session-store';
 
 const TASK_NAME = 'redmine-issue-updates';
 const STATE_KEY = 'redmine.notifications';
@@ -32,16 +35,18 @@ const MAX_LINES = 3;
 
 const supported = Platform.OS === 'ios' || Platform.OS === 'android';
 
-/** Saved while notifications are on. Its presence is the on/off setting. */
-type State = {
-  baseUrl: string;
+/** Saved per account while its notifications are on. Its presence is the on/off setting. */
+type AccountState = {
   userId: number;
   /** Server timestamp ("2024-01-02T08:12:32Z") of the newest change already handled. */
   since: string;
 };
 
+/** Account id → its state. */
+type State = Record<string, AccountState>;
+
 /** What a notification carries, read back when it is tapped. */
-export type IssueNotificationData = { baseUrl: string; issueId?: number };
+export type IssueNotificationData = { accountId?: string; baseUrl: string; issueId?: number };
 
 /** Redmine notifies people involved in an issue; check the same three roles. */
 const INVOLVEMENT: IssueQuery[] = [
@@ -71,17 +76,38 @@ if (supported) {
   });
 }
 
-async function readState(): Promise<State | null> {
+async function readState(): Promise<State> {
   try {
     const raw = await SecureStore.getItemAsync(STATE_KEY, secureStoreOptions);
-    return raw ? (JSON.parse(raw) as State) : null;
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    if (typeof parsed.baseUrl !== 'string') return parsed as State;
+    // Saved by a version with one account: file it under the account for that server.
+    const legacy = parsed as AccountState & { baseUrl: string };
+    const { accounts } = await readAccounts();
+    const account = accounts.find((a) => a.baseUrl === legacy.baseUrl);
+    return account ? { [account.id]: { userId: legacy.userId, since: legacy.since } } : {};
   } catch {
-    return null;
+    return {};
   }
 }
 
-function writeState(state: State) {
-  return SecureStore.setItemAsync(STATE_KEY, JSON.stringify(state), secureStoreOptions);
+/** The background check and the settings screen take turns, so no change is lost. */
+let queue: Promise<unknown> = Promise.resolve();
+
+/** Reads the state, applies `change`, and saves (or, when empty, deletes) the result. */
+function updateState(change: (state: State) => State): Promise<State> {
+  const run = queue.then(async () => {
+    const next = change(await readState());
+    if (Object.keys(next).length === 0) {
+      await SecureStore.deleteItemAsync(STATE_KEY, secureStoreOptions);
+    } else {
+      await SecureStore.setItemAsync(STATE_KEY, JSON.stringify(next), secureStoreOptions);
+    }
+    return next;
+  });
+  queue = run.catch(() => {});
+  return run;
 }
 
 /** Now, in the second-precision UTC form Redmine's date filters accept. */
@@ -122,13 +148,13 @@ async function backgroundAvailable() {
   }
 }
 
-export async function getIssueUpdatesStatus(baseUrl: string): Promise<IssueUpdatesStatus> {
+export async function getIssueUpdatesStatus(accountId: string): Promise<IssueUpdatesStatus> {
   if (!(await backgroundAvailable())) return 'unavailable';
   const [state, registered] = await Promise.all([
     readState(),
     TaskManager.isTaskRegisteredAsync(TASK_NAME),
   ]);
-  if (!state || state.baseUrl !== baseUrl || !registered) return 'off';
+  if (!state[accountId] || !registered) return 'off';
   const permission = await Notifications.getPermissionsAsync();
   return permission.granted ? 'on' : 'blocked';
 }
@@ -137,8 +163,8 @@ export async function getIssueUpdatesStatus(baseUrl: string): Promise<IssueUpdat
  * Asks for notification permission and schedules the background check.
  * Changes made before this moment are never notified.
  */
-export async function enableIssueUpdates(session: {
-  baseUrl: string;
+export async function enableIssueUpdates(account: {
+  accountId: string;
   userId: number;
 }): Promise<IssueUpdatesStatus> {
   if (!(await backgroundAvailable())) return 'unavailable';
@@ -150,18 +176,24 @@ export async function enableIssueUpdates(session: {
   }
   if (!permission.granted) return 'blocked';
 
-  await writeState({ baseUrl: session.baseUrl, userId: session.userId, since: serverTimestamp() });
+  await updateState((state) => ({
+    ...state,
+    [account.accountId]: { userId: account.userId, since: serverTimestamp() },
+  }));
   await BackgroundTask.registerTaskAsync(TASK_NAME, { minimumInterval: 15 });
   return 'on';
 }
 
-/** Stops background checks and forgets the saved state. Safe to call when already off. */
-export async function disableIssueUpdates() {
+/**
+ * Turns notifications off for one account, forgetting its saved state. Background
+ * checks stop once no account has them on. Safe to call when already off.
+ */
+export async function disableIssueUpdates(accountId: string) {
   if (!supported) return;
-  if (await TaskManager.isTaskRegisteredAsync(TASK_NAME)) {
+  const state = await updateState(({ [accountId]: _removed, ...rest }) => rest);
+  if (Object.keys(state).length === 0 && (await TaskManager.isTaskRegisteredAsync(TASK_NAME))) {
     await BackgroundTask.unregisterTaskAsync(TASK_NAME);
   }
-  await SecureStore.deleteItemAsync(STATE_KEY, secureStoreOptions);
 }
 
 // The check ------------------------------------------------------------------
@@ -170,14 +202,42 @@ type PendingNotification = Notifications.NotificationRequestInput;
 
 /**
  * Looks for changes since the last check and notifies about the ones made by
- * someone else. Runs in the background task; callable directly to test it.
- * Returns how many notifications it showed.
+ * someone else, for every account with notifications on (or just `accountId`).
+ * Runs in the background task; callable directly to test it. Returns how many
+ * notifications it showed. Throws only if every account failed.
  */
-export async function checkForIssueUpdates(): Promise<number> {
-  const [session, state] = await Promise.all([readStoredSession(), readState()]);
-  if (!session || !state || state.baseUrl !== session.baseUrl) return 0;
+export async function checkForIssueUpdates(accountId?: string): Promise<number> {
+  const [{ accounts }, state] = await Promise.all([readAccounts(), readState()]);
+  const enabled = accounts.filter((a) => state[a.id] && (!accountId || a.id === accountId));
+  // Name the server in notifications once there's more than one to tell apart.
+  const labelled = Object.keys(state).length > 1;
 
-  const client = RedmineClient.withApiKey(session.baseUrl, session.apiKey);
+  let shown = 0;
+  let firstError: unknown;
+  let failures = 0;
+  for (const account of enabled) {
+    try {
+      const apiKey = await readApiKey(account.id);
+      if (!apiKey) continue;
+      const client = RedmineClient.withApiKey(account.baseUrl, apiKey);
+      shown += await checkAccount(account.id, client, state[account.id], labelled);
+    } catch (error) {
+      failures += 1;
+      firstError ??= error;
+    }
+  }
+  if (failures > 0 && failures === enabled.length) throw firstError;
+  return shown;
+}
+
+async function checkAccount(
+  accountId: string,
+  client: RedmineClient,
+  state: AccountState,
+  labelled: boolean,
+): Promise<number> {
+  const baseUrl = client.baseUrl;
+  const origin = { accountId, baseUrl, server: labelled ? serverLabel(baseUrl) : undefined };
   const userId = state.userId || (await client.currentUser()).id;
   const sinceMs = Date.parse(state.since);
 
@@ -215,7 +275,7 @@ export async function checkForIssueUpdates(): Promise<number> {
     const isNew = Date.parse(issue.created_on) > sinceMs && issue.author.id !== userId;
     // Changed only by the user themselves: nothing to tell them.
     if (fresh.length === 0 && !isNew) continue;
-    pending.push(await issueNotification(session.baseUrl, issue, fresh, isNew, userId, describer));
+    pending.push(await issueNotification(origin, issue, fresh, isNew, userId, describer));
   }
 
   const rest = sorted.length - MAX_DETAILED;
@@ -223,8 +283,9 @@ export async function checkForIssueUpdates(): Promise<number> {
     pending.push({
       content: {
         title: `${rest} more ${rest === 1 ? 'issue was' : 'issues were'} updated`,
+        ...(origin.server ? { subtitle: origin.server } : null),
         body: 'Open the app to see what changed.',
-        data: { baseUrl: session.baseUrl } satisfies IssueNotificationData,
+        data: { accountId, baseUrl } satisfies IssueNotificationData,
       },
       trigger: null,
     });
@@ -241,13 +302,16 @@ export async function checkForIssueUpdates(): Promise<number> {
   }
 
   if (newest !== state.since || userId !== state.userId) {
-    await writeState({ ...state, userId, since: newest });
+    // Only if notifications are still on: the account may have been turned off meanwhile.
+    await updateState((current) =>
+      current[accountId] ? { ...current, [accountId]: { userId, since: newest } } : current,
+    );
   }
   return pending.length;
 }
 
 async function issueNotification(
-  baseUrl: string,
+  origin: { accountId: string; baseUrl: string; server?: string },
   issue: Issue,
   journals: Journal[],
   isNew: boolean,
@@ -273,11 +337,15 @@ async function issueNotification(
   return {
     content: {
       title: `#${issue.id} ${issue.subject}`,
-      subtitle: issue.project.name,
+      subtitle: origin.server ? `${issue.project.name} · ${origin.server}` : issue.project.name,
       body: lines.join('\n'),
-      data: { baseUrl, issueId: issue.id } satisfies IssueNotificationData,
+      data: {
+        accountId: origin.accountId,
+        baseUrl: origin.baseUrl,
+        issueId: issue.id,
+      } satisfies IssueNotificationData,
       // iOS groups an issue's notifications together.
-      threadIdentifier: `issue-${issue.id}`,
+      threadIdentifier: `issue-${origin.accountId}-${issue.id}`,
     },
     trigger: null,
   };

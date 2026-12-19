@@ -1,6 +1,7 @@
 import { Stack, router } from 'expo-router';
 import { useState } from 'react';
 
+import { useAccountHeader } from '@/components/account-switcher';
 import { IssueList } from '@/components/issue-list';
 import { filterMenu, toolbarButton, type MenuOption } from '@/components/toolbar';
 import { useAsync } from '@/hooks/use-async';
@@ -36,6 +37,7 @@ const SCOPES: (MenuOption<Scope> & { title: string; filter: IssueQuery; empty: s
 
 export default function MyIssuesScreen() {
   const { client } = useSession();
+  const accountHeader = useAccountHeader();
   const [scope, setScope] = useState<Scope>('assigned');
   const [status, setStatus] = useState<IssueStatusFilter>('open');
   const [sort, setSort] = useState('updated_on:desc');
@@ -67,6 +69,7 @@ export default function MyIssuesScreen() {
   return (
     <>
       <Stack.Title large>{title}</Stack.Title>
+      {accountHeader.toolbar}
       <Stack.Toolbar placement="right">
         {filterMenu<Scope>({
           status,
@@ -87,6 +90,7 @@ export default function MyIssuesScreen() {
       </Stack.Toolbar>
       <IssueList
         query={query}
+        header={accountHeader.subtitle ?? undefined}
         emptyTitle={saved ? 'No Issues' : 'All Caught Up'}
         emptyMessage={
           saved

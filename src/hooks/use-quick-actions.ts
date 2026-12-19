@@ -9,6 +9,9 @@ type RouteAction = QuickActions.Action & { params: { href: string } };
 
 const supported = Platform.OS === 'ios' || Platform.OS === 'android';
 
+/** The action that launched the app is opened once, not again when switching accounts remounts this. */
+let initialHandled = false;
+
 /** Home screen quick actions (touch and hold the app icon). iOS shows at most four. */
 function actions(timer: RunningTimer | null): RouteAction[] {
   const ios = Platform.OS === 'ios';
@@ -72,7 +75,8 @@ export function useQuickActions(timer: RunningTimer | null) {
       // Let the navigator finish mounting before navigating.
       if (typeof href === 'string') setTimeout(() => router.navigate(href as Href));
     };
-    if (QuickActions.initial) open(QuickActions.initial);
+    if (QuickActions.initial && !initialHandled) open(QuickActions.initial);
+    initialHandled = true;
     const sub = QuickActions.addListener(open);
     return () => {
       sub.remove();

@@ -50,16 +50,17 @@ export function privacyPolicy(): LegalDocument {
       {
         heading: 'Data stored on your device',
         body: [
-          'To keep you signed in, remember a running timer and check for issue updates, the app stores the following on your device only:',
+          'To keep you signed in, remember a running timer and check for issue updates, the app stores the following on your device only, in the system’s encrypted storage (iOS Keychain, Android Keystore), for each account you sign in to:',
           {
             bullets: [
-              "Your Redmine server's address and your API access key, in the system's encrypted storage (iOS Keychain, Android Keystore).",
-              'A running timer, if you start one: the issue number, issue subject, start time and server address.',
-              'If you turn on issue notifications: your server address, your Redmine user ID and the time of the newest change already notified.',
+              "The Redmine server's address and your API access key.",
+              'Your Redmine user ID, login and name, to list your accounts and let you switch between them.',
+              'A running timer, if you start one: the issue number, issue subject and start time.',
+              'If you turn on issue notifications: your Redmine user ID and the time of the newest change already notified.',
             ],
           },
           'If you sign in with a username and password, the password is sent once to your Redmine server to obtain your API key. It is never stored.',
-          'Signing out deletes all of this from the device. Uninstalling the app deletes it too.',
+          'Signing out of an account deletes its data from the device. Uninstalling the app deletes everything.',
         ],
       },
       {
@@ -67,7 +68,7 @@ export function privacyPolicy(): LegalDocument {
         body: [
           "The app sends requests directly from your device to your Redmine server through its REST API, authenticated with your API key. It downloads and shows data you have access to there, such as your user profile (name, login, email), projects, issues, comments and time entries. What you create or change in the app (issues, comments, time entries and any files you choose to attach) is sent only to that server.",
           'If you turn on issue notifications, the app also contacts your server in the background from time to time, as your device allows, to look for changed issues. It shows notifications it creates on your device; no notification content passes through us or through Apple or Google push services. Turning notifications off or signing out stops these checks.',
-          'Downloaded data is kept in memory while the app runs and is not written to storage. We recommend using a server address that starts with https:// so this traffic is encrypted. The app also connects to plain http:// addresses if you enter one.',
+          'Apart from what is listed above, downloaded data is kept in memory while the app runs and is not written to storage. We recommend using a server address that starts with https:// so this traffic is encrypted. The app also connects to plain http:// addresses if you enter one.',
         ],
       },
       {

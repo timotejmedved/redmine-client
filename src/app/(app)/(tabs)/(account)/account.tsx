@@ -4,9 +4,10 @@ import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, AppState, Linking, Platform } from 'react-native';
 
+import { useAccountRows } from '@/components/account-switcher';
 import { DestructiveButton, FootnoteText, ValueRow } from '@/components/form';
 import { APP_INFO, filled } from '@/constants/app-info';
-import { displayName, useAuth, useSession } from '@/lib/auth';
+import { accountTitle, displayName, useAuth, useSession } from '@/lib/auth';
 import {
   checkForIssueUpdates,
   disableIssueUpdates,
@@ -14,6 +15,7 @@ import {
   getIssueUpdatesStatus,
   type IssueUpdatesStatus,
 } from '@/lib/issue-updates';
+import { serverLabel } from '@/lib/session-store';
 import { appVersionLabel, canContactSupport, contactSupport } from '@/lib/support';
 
 const supportUrl = filled(APP_INFO.support.url);
@@ -23,20 +25,39 @@ const copyrightYear = new Date().getFullYear();
 const open = (href: Href) => router.push(href);
 
 export default function AccountScreen() {
-  const { signOut } = useAuth();
-  const { user, baseUrl } = useSession();
+  const { accounts, signOut, signOutAll } = useAuth();
+  const { user, baseUrl, accountId } = useSession();
+  const next = accounts.find((a) => a.id !== accountId);
 
   const confirmSignOut = () =>
-    Alert.alert('Sign Out?', 'Your API key will be removed from this device.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Sign Out', style: 'destructive', onPress: () => void signOut() },
-    ]);
+    Alert.alert(
+      next ? `Sign Out of ${serverLabel(baseUrl)}?` : 'Sign Out?',
+      next
+        ? `This account’s API key will be removed from this device, and the app switches to ${accountTitle(next)}.`
+        : 'Your API key will be removed from this device.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Sign Out', style: 'destructive', onPress: () => void signOut() },
+      ],
+    );
+
+  const confirmSignOutAll = () =>
+    Alert.alert(
+      'Sign Out of All Accounts?',
+      `The API keys for all ${accounts.length} accounts will be removed from this device.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Sign Out of All', style: 'destructive', onPress: () => void signOutAll() },
+      ],
+    );
 
   return (
     <>
       <Stack.Title large>Account</Stack.Title>
       <Host style={{ flex: 1 }}>
         <FieldGroup>
+          <AccountsSection />
+
           <FieldGroup.Section title="Signed In As">
             <ValueRow label="Name" value={displayName(user) || '—'} />
             <ValueRow label="Login" value={user.login || '—'} />
@@ -107,18 +128,41 @@ export default function AccountScreen() {
           </FieldGroup.Section>
 
           <FieldGroup.Section>
-            <DestructiveButton label="Sign Out" onPress={confirmSignOut} />
+            <DestructiveButton
+              label={next ? 'Sign Out of This Account' : 'Sign Out'}
+              onPress={confirmSignOut}
+            />
+            {next ? (
+              <DestructiveButton label="Sign Out of All Accounts" onPress={confirmSignOutAll} />
+            ) : null}
             <FieldGroup.SectionFooter>
               <FootnoteText>
-                Signing out removes your server address, API key, any running timer and your
-                notification setting from this device. Your Redmine account itself is managed by
-                your server’s administrator.
+                {`Signing out removes ${next ? 'this account’s' : 'your'} server address, API key, running timer and notification setting from this device. Your Redmine account itself is managed by your server’s administrator.`}
               </FootnoteText>
             </FieldGroup.SectionFooter>
           </FieldGroup.Section>
         </FieldGroup>
       </Host>
     </>
+  );
+}
+
+/** Every signed-in account: tap another to switch to it, or add one. */
+function AccountsSection() {
+  const { accounts } = useAuth();
+  const rows = useAccountRows();
+  return (
+    <FieldGroup.Section title="Accounts">
+      {rows}
+      <Button variant="text" label="Add Account…" onPress={() => open('/add-account')} />
+      <FieldGroup.SectionFooter>
+        <FootnoteText>
+          {accounts.length > 1
+            ? 'Tap an account to switch to it, or tap your picture at the top of My Issues, Projects and Time. Each account keeps its own timer and notification setting.'
+            : 'Add an account to use another Redmine server, or another user on this one, and switch between them at any time.'}
+        </FootnoteText>
+      </FieldGroup.SectionFooter>
+    </FieldGroup.Section>
   );
 }
 
@@ -133,15 +177,15 @@ const NOTIFICATIONS_FOOTER: Record<IssueUpdatesStatus, string> = {
 };
 
 function NotificationsSection() {
-  const { baseUrl, user } = useSession();
+  const { accountId, user } = useSession();
   const [status, setStatus] = useState<IssueUpdatesStatus | null>(null);
   const [busy, setBusy] = useState(false);
 
   const refresh = useCallback(() => {
-    getIssueUpdatesStatus(baseUrl)
+    getIssueUpdatesStatus(accountId)
       .then(setStatus)
       .catch(() => setStatus('unavailable'));
-  }, [baseUrl]);
+  }, [accountId]);
 
   // Re-check when coming back from the system settings.
   useEffect(() => {
@@ -156,7 +200,7 @@ function NotificationsSection() {
     setBusy(true);
     try {
       if (on) {
-        const next = await enableIssueUpdates({ baseUrl, userId: user.id });
+        const next = await enableIssueUpdates({ accountId, userId: user.id });
         setStatus(next);
         if (next === 'blocked') {
           Alert.alert(
@@ -169,7 +213,7 @@ function NotificationsSection() {
           );
         }
       } else {
-        await disableIssueUpdates();
+        await disableIssueUpdates(accountId);
         setStatus('off');
       }
     } catch (error) {
@@ -182,7 +226,7 @@ function NotificationsSection() {
 
   const checkNow = async () => {
     try {
-      const shown = await checkForIssueUpdates();
+      const shown = await checkForIssueUpdates(accountId);
       if (shown === 0) Alert.alert('No New Updates');
     } catch (error) {
       Alert.alert('Check Failed', (error as Error).message);

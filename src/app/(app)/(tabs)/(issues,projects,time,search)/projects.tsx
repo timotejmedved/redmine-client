@@ -3,6 +3,7 @@ import { SymbolView } from 'expo-symbols';
 import { useMemo, useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 
+import { useAccountHeader } from '@/components/account-switcher';
 import { PressableRow } from '@/components/pressable-row';
 import { ErrorView, LoadingView, MessageView } from '@/components/state-views';
 import { Spacing, usePalette } from '@/constants/theme';
@@ -35,6 +36,7 @@ function toTree(projects: Project[]): Row[] {
 
 export default function ProjectsScreen() {
   const { client } = useSession();
+  const accountHeader = useAccountHeader();
   const palette = usePalette();
   const href = useTabHref();
   const [filter, setFilter] = useState('');
@@ -56,6 +58,7 @@ export default function ProjectsScreen() {
   return (
     <>
       <Stack.Title large>Projects</Stack.Title>
+      {accountHeader.toolbar}
       <Stack.SearchBar
         placeholder="Filter Projects"
         hideWhenScrolling={false}
@@ -66,6 +69,7 @@ export default function ProjectsScreen() {
         style={{ backgroundColor: palette.background }}
         contentInsetAdjustmentBehavior="automatic"
         keyboardDismissMode="on-drag"
+        ListHeaderComponent={accountHeader.subtitle ?? undefined}
         data={rows}
         keyExtractor={(r) => String(r.project.id)}
         ItemSeparatorComponent={() => (
