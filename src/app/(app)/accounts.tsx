@@ -2,7 +2,7 @@ import { Button, FieldGroup, Host } from '@expo/ui';
 import { router } from 'expo-router';
 
 import { useAccountRows } from '@/components/account-switcher';
-import { FootnoteText } from '@/components/form';
+import { FootnoteText, FormGroup } from '@/components/form';
 import { SheetHeader } from '@/components/sheet-header';
 import { useAuth } from '@/lib/auth';
 
@@ -18,7 +18,7 @@ export default function AccountsScreen() {
     <>
       <SheetHeader title="Accounts" onCancel={() => router.back()} />
       <Host style={{ flex: 1 }}>
-        <FieldGroup>
+        <FormGroup>
           <FieldGroup.Section>
             {rows}
             {accounts.length > 1 ? (
@@ -41,7 +41,7 @@ export default function AccountsScreen() {
               onPress={() => router.navigate('/account')}
             />
           </FieldGroup.Section>
-        </FieldGroup>
+        </FormGroup>
       </Host>
     </>
   );

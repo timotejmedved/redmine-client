@@ -1,3 +1,4 @@
+import AddIcon from '@expo/material-symbols/add.xml';
 import { Stack, router } from 'expo-router';
 import { useState } from 'react';
 
@@ -84,6 +85,7 @@ export default function MyIssuesScreen() {
         {toolbarButton({
           key: 'new',
           sf: 'plus',
+          md: AddIcon,
           label: 'New Issue',
           onPress: () => router.push('/new-issue'),
         })}

@@ -29,7 +29,7 @@ export function TimerAccessory({ timer }: { timer: RunningTimer }) {
         accessibilityRole="button"
         accessibilityLabel={`Timer for issue ${timer.issueId}, ${elapsed}. Open issue.`}
         onPress={() => router.push(href.issue(timer.issueId))}>
-        <SymbolView name="timer" size={20} tintColor={palette.orange} />
+        <SymbolView name={{ ios: 'timer', android: 'timer', web: 'timer' }} size={20} tintColor={palette.orange} />
         {inline ? (
           <Text style={[styles.elapsed, { color: palette.label }]}>{elapsed}</Text>
         ) : (
@@ -47,7 +47,7 @@ export function TimerAccessory({ timer }: { timer: RunningTimer }) {
         accessibilityLabel="Stop timer and log time"
         onPress={stop}
         style={({ pressed }) => [styles.stop, pressed && { opacity: 0.5 }]}>
-        <SymbolView name="stop.fill" size={18} tintColor={palette.label} />
+        <SymbolView name={{ ios: 'stop.fill', android: 'stop', web: 'stop' }} size={18} tintColor={palette.label} />
       </Pressable>
     </View>
   );

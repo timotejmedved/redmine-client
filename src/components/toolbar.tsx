@@ -1,5 +1,7 @@
+import BookmarkIcon from '@expo/material-symbols/bookmark.xml';
+import FilterListIcon from '@expo/material-symbols/filter_list.xml';
 import { Stack } from 'expo-router';
-import { Platform } from 'react-native';
+import { Platform, type ImageSourcePropType } from 'react-native';
 import type { SFSymbol } from 'sf-symbols-typescript';
 
 import type { IssueStatusFilter } from '@/lib/redmine/types';
@@ -13,11 +15,14 @@ import type { IssueStatusFilter } from '@/lib/redmine/types';
 
 /**
  * Header toolbar button. iOS gets SF Symbols on Liquid Glass buttons; Android
- * gets text actions in the Material top app bar (SF Symbols don't exist there).
+ * gets Material Symbols icon buttons in the top app bar. On Android a toolbar
+ * button or menu without an image icon renders nothing (SF Symbols and labels
+ * are ignored there), so `md` is required: an `@expo/material-symbols` XML asset.
  */
 export function toolbarButton({
   key,
   sf,
+  md,
   label,
   onPress,
   variant,
@@ -25,6 +30,7 @@ export function toolbarButton({
 }: {
   key?: string;
   sf: SFSymbol;
+  md: ImageSourcePropType;
   label: string;
   onPress: () => void;
   variant?: 'plain' | 'done' | 'prominent';
@@ -43,10 +49,23 @@ export function toolbarButton({
     );
   }
   return (
-    <Stack.Toolbar.Button key={key} onPress={onPress} disabled={disabled}>
-      <Stack.Toolbar.Label>{label}</Stack.Toolbar.Label>
-    </Stack.Toolbar.Button>
+    <Stack.Toolbar.Button
+      key={key}
+      icon={md}
+      accessibilityLabel={label}
+      onPress={onPress}
+      disabled={disabled}
+    />
   );
+}
+
+/**
+ * Icon for a Stack.Toolbar.MenuAction or submenu: the SF Symbol on iOS, the
+ * Material Symbol (`@expo/material-symbols` XML asset) on Android, where SF
+ * Symbol names are ignored.
+ */
+export function menuIcon(sf: SFSymbol, md: ImageSourcePropType): SFSymbol | ImageSourcePropType {
+  return Platform.OS === 'ios' ? sf : md;
 }
 
 export const STATUS_FILTERS: { value: IssueStatusFilter; label: string }[] = [
@@ -92,9 +111,8 @@ export function filterMenu<S extends string = string>({
   return (
     <Stack.Toolbar.Menu
       key="filter"
-      icon={ios ? 'line.3.horizontal.decrease' : undefined}
+      icon={ios ? 'line.3.horizontal.decrease' : FilterListIcon}
       accessibilityLabel="Filter and sort">
-      {ios ? null : <Stack.Toolbar.Label>Filter</Stack.Toolbar.Label>}
       {scopes?.length && onScopeChange ? (
         <Stack.Toolbar.Menu inline title="Show">
           {scopes.map((s) => (
@@ -106,7 +124,9 @@ export function filterMenu<S extends string = string>({
             </Stack.Toolbar.MenuAction>
           ))}
           {queries?.length ? (
-            <Stack.Toolbar.Menu title="Saved Queries" icon="line.3.horizontal.decrease.circle">
+            <Stack.Toolbar.Menu
+              title="Saved Queries"
+              icon={menuIcon('line.3.horizontal.decrease.circle', BookmarkIcon)}>
               {queries.map((q) => (
                 <Stack.Toolbar.MenuAction
                   key={q.value}

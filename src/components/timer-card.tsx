@@ -18,7 +18,7 @@ export function TimerCard({ showIssue = true }: { showIssue?: boolean }) {
   return (
     <View style={[styles.card, { backgroundColor: palette.cell }]}>
       <View style={styles.top}>
-        <SymbolView name="timer" size={22} tintColor={palette.orange} />
+        <SymbolView name={{ ios: 'timer', android: 'timer', web: 'timer' }} size={22} tintColor={palette.orange} />
         <Text style={[styles.elapsed, { color: palette.label }]}>
           {formatElapsed(now - timer.startedAt)}
         </Text>
@@ -40,7 +40,7 @@ export function TimerCard({ showIssue = true }: { showIssue?: boolean }) {
             { backgroundColor: palette.tint },
             pressed && styles.pressed,
           ]}>
-          <SymbolView name="stop.fill" size={14} tintColor="white" />
+          <SymbolView name={{ ios: 'stop.fill', android: 'stop', web: 'stop' }} size={14} tintColor="white" />
           <Text style={[styles.buttonText, { color: 'white' }]}>Stop & Log</Text>
         </Pressable>
         <Pressable

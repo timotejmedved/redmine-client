@@ -1,3 +1,17 @@
+import ChangeCircleIcon from '@expo/material-symbols/change_circle.xml';
+import CommentIcon from '@expo/material-symbols/chat_bubble.xml';
+import EditIcon from '@expo/material-symbols/edit.xml';
+import LinkIcon from '@expo/material-symbols/link.xml';
+import MoreVertIcon from '@expo/material-symbols/more_vert.xml';
+import OpenInBrowserIcon from '@expo/material-symbols/open_in_browser.xml';
+import PersonCheckIcon from '@expo/material-symbols/person_check.xml';
+import ScheduleIcon from '@expo/material-symbols/schedule.xml';
+import ShareIcon from '@expo/material-symbols/share.xml';
+import StopCircleIcon from '@expo/material-symbols/stop_circle.xml';
+import SubtaskIcon from '@expo/material-symbols/subdirectory_arrow_right.xml';
+import TimerIcon from '@expo/material-symbols/timer.xml';
+import VisibilityIcon from '@expo/material-symbols/visibility.xml';
+import VisibilityOffIcon from '@expo/material-symbols/visibility_off.xml';
 import * as Haptics from 'expo-haptics';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -21,7 +35,7 @@ import { ErrorView, LoadingView } from '@/components/state-views';
 import { StatusPill } from '@/components/status-pill';
 import { TimeEntryRow } from '@/components/time-entry-row';
 import { TimerCard } from '@/components/timer-card';
-import { toolbarButton } from '@/components/toolbar';
+import { menuIcon, toolbarButton } from '@/components/toolbar';
 import { Radius, Spacing, usePalette } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';
 import {
@@ -108,29 +122,30 @@ function IssueToolbar({ issue }: { issue: Issue }) {
       {toolbarButton({
         key: 'timer',
         sf: timing ? 'stop.circle' : 'timer',
+        md: timing ? StopCircleIcon : TimerIcon,
         label: timing ? 'Stop Timer' : 'Start Timer',
         onPress: () => (timing ? stop() : start(issue)),
       })}
       {toolbarButton({
         key: 'comment',
         sf: 'bubble.left',
+        md: CommentIcon,
         label: 'Comment',
         onPress: () =>
           router.push({ pathname: '/comment/[id]', params: { id: String(issue.id) } }),
       })}
-      <Stack.Toolbar.Menu icon={ios ? 'ellipsis' : undefined} accessibilityLabel="More">
-        {ios ? null : <Stack.Toolbar.Label>More</Stack.Toolbar.Label>}
+      <Stack.Toolbar.Menu icon={ios ? 'ellipsis' : MoreVertIcon} accessibilityLabel="More">
         <Stack.Toolbar.MenuAction
-          icon="square.and.pencil"
+          icon={menuIcon('square.and.pencil', EditIcon)}
           onPress={() =>
             router.push({ pathname: '/edit-issue/[id]', params: { id: String(issue.id) } })
           }>
           Edit
         </Stack.Toolbar.MenuAction>
-        <Stack.Toolbar.MenuAction icon="clock" onPress={() => logTime(issue.id)}>
+        <Stack.Toolbar.MenuAction icon={menuIcon('clock', ScheduleIcon)} onPress={() => logTime(issue.id)}>
           Log Time
         </Stack.Toolbar.MenuAction>
-        <Stack.Toolbar.Menu title="Status" icon="circle.dashed">
+        <Stack.Toolbar.Menu title="Status" icon={menuIcon('circle.dashed', ChangeCircleIcon)}>
           {statusOptions.map((s) => (
             <Stack.Toolbar.MenuAction
               key={s.id}
@@ -141,31 +156,33 @@ function IssueToolbar({ issue }: { issue: Issue }) {
           ))}
         </Stack.Toolbar.Menu>
         <Stack.Toolbar.MenuAction
-          icon="person.crop.circle.badge.checkmark"
+          icon={menuIcon('person.crop.circle.badge.checkmark', PersonCheckIcon)}
           onPress={() => void actions.assignToMe(issue.id)}>
           Assign to Me
         </Stack.Toolbar.MenuAction>
         <Stack.Toolbar.MenuAction
-          icon={watching ? 'eye.slash' : 'eye'}
+          icon={
+            watching ? menuIcon('eye.slash', VisibilityOffIcon) : menuIcon('eye', VisibilityIcon)
+          }
           onPress={() => void (watching ? actions.unwatch(issue.id) : actions.watch(issue.id))}>
           {watching ? 'Stop Watching' : 'Watch'}
         </Stack.Toolbar.MenuAction>
         <Stack.Toolbar.Menu inline>
-          <Stack.Toolbar.MenuAction icon="list.bullet.indent" onPress={() => addSubtask(issue)}>
+          <Stack.Toolbar.MenuAction icon={menuIcon('list.bullet.indent', SubtaskIcon)} onPress={() => addSubtask(issue)}>
             Add Subtask
           </Stack.Toolbar.MenuAction>
-          <Stack.Toolbar.MenuAction icon="link" onPress={() => addRelation(issue.id)}>
+          <Stack.Toolbar.MenuAction icon={menuIcon('link', LinkIcon)} onPress={() => addRelation(issue.id)}>
             Add Related Issue
           </Stack.Toolbar.MenuAction>
         </Stack.Toolbar.Menu>
         <Stack.Toolbar.Menu inline>
           <Stack.Toolbar.MenuAction
-            icon="square.and.arrow.up"
+            icon={menuIcon('square.and.arrow.up', ShareIcon)}
             onPress={() => void actions.share(issue.id, issue.subject)}>
             Share
           </Stack.Toolbar.MenuAction>
           <Stack.Toolbar.MenuAction
-            icon="safari"
+            icon={menuIcon('safari', OpenInBrowserIcon)}
             onPress={() => void actions.openInBrowser(issue.id)}>
             Open in Browser
           </Stack.Toolbar.MenuAction>

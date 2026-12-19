@@ -11,9 +11,17 @@ import { useMetadata } from '@/lib/metadata';
 import { useTabHref } from '@/lib/navigation';
 import type { Issue } from '@/lib/redmine/types';
 
-type Props = { issue: Issue; showProject?: boolean };
+type Props = {
+  issue: Issue;
+  showProject?: boolean;
+  /**
+   * Android: touch and hold opens the issue's actions (<IssueActionsSheet>). iOS
+   * shows them in the native context menu below, which Android doesn't render.
+   */
+  onLongPress?: (issue: Issue) => void;
+};
 
-export const IssueRow = memo(function IssueRow({ issue, showProject = true }: Props) {
+export const IssueRow = memo(function IssueRow({ issue, showProject = true, onLongPress }: Props) {
   const palette = usePalette();
   const href = useTabHref();
   const actions = useIssueActions();
@@ -28,7 +36,10 @@ export const IssueRow = memo(function IssueRow({ issue, showProject = true }: Pr
   return (
     <Link href={href.issue(issue.id)} asChild>
       <Link.Trigger>
-        <PressableRow contentStyle={[styles.row, { backgroundColor: palette.background }]}>
+        <PressableRow
+          onLongPress={onLongPress ? () => onLongPress(issue) : undefined}
+          accessibilityHint={onLongPress ? 'Touch and hold for more options' : undefined}
+          contentStyle={[styles.row, { backgroundColor: palette.background }]}>
           <View style={styles.topLine}>
             <Text style={[styles.ref, { color: palette.secondaryLabel }]} numberOfLines={1}>
               {issue.tracker.name} #{issue.id}

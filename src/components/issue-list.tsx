@@ -1,6 +1,8 @@
 import { useCallback, useMemo, useState, type ReactElement } from 'react';
-import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View } from 'react-native';
+import * as Haptics from 'expo-haptics';
+import { ActivityIndicator, FlatList, Platform, RefreshControl, StyleSheet, View } from 'react-native';
 
+import { IssueActionsSheet } from '@/components/issue-actions-sheet';
 import { IssueRow } from '@/components/issue-row';
 import { ErrorView, LoadingView, MessageView } from '@/components/state-views';
 import { usePalette } from '@/constants/theme';
@@ -53,42 +55,58 @@ export function IssueList({ query, showProject, emptyTitle, emptyMessage, header
     }
   }, [client, data, hasMore, isLoadingMore, issues, query, setData]);
 
+  // Android: the long-pressed issue, whose actions sheet is open.
+  const [menuIssue, setMenuIssue] = useState<Issue | null>(null);
+  const openMenu = useCallback((issue: Issue) => {
+    void Haptics.performAndroidHapticsAsync(Haptics.AndroidHaptics.Long_Press);
+    setMenuIssue(issue);
+  }, []);
+
   const renderItem = useCallback(
-    ({ item }: { item: Issue }) => <IssueRow issue={item} showProject={showProject} />,
-    [showProject],
+    ({ item }: { item: Issue }) => (
+      <IssueRow
+        issue={item}
+        showProject={showProject}
+        onLongPress={Platform.OS === 'android' ? openMenu : undefined}
+      />
+    ),
+    [showProject, openMenu],
   );
 
   return (
-    <FlatList
-      style={{ backgroundColor: palette.background }}
-      contentInsetAdjustmentBehavior="automatic"
-      data={issues}
-      keyExtractor={(item) => String(item.id)}
-      renderItem={renderItem}
-      ItemSeparatorComponent={() => (
-        <View style={[styles.separator, { backgroundColor: palette.separator }]} />
-      )}
-      ListHeaderComponent={header}
-      ListEmptyComponent={
-        isLoading ? (
-          <LoadingView />
-        ) : error ? (
-          <ErrorView error={error} onRetry={refresh} />
-        ) : (
-          <MessageView
-            icon={{ ios: 'checkmark.circle', android: 'task_alt', web: 'task_alt' }}
-            title={emptyTitle ?? 'No Issues'}
-            message={emptyMessage}
-          />
-        )
-      }
-      ListFooterComponent={
-        isLoadingMore ? <ActivityIndicator style={styles.footer} /> : <View style={styles.footer} />
-      }
-      onEndReached={loadMore}
-      onEndReachedThreshold={0.5}
-      refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={refresh} />}
-    />
+    <>
+      <FlatList
+        style={{ backgroundColor: palette.background }}
+        contentInsetAdjustmentBehavior="automatic"
+        data={issues}
+        keyExtractor={(item) => String(item.id)}
+        renderItem={renderItem}
+        ItemSeparatorComponent={() => (
+          <View style={[styles.separator, { backgroundColor: palette.separator }]} />
+        )}
+        ListHeaderComponent={header}
+        ListEmptyComponent={
+          isLoading ? (
+            <LoadingView />
+          ) : error ? (
+            <ErrorView error={error} onRetry={refresh} />
+          ) : (
+            <MessageView
+              icon={{ ios: 'checkmark.circle', android: 'task_alt', web: 'task_alt' }}
+              title={emptyTitle ?? 'No Issues'}
+              message={emptyMessage}
+            />
+          )
+        }
+        ListFooterComponent={
+          isLoadingMore ? <ActivityIndicator style={styles.footer} /> : <View style={styles.footer} />
+        }
+        onEndReached={loadMore}
+        onEndReachedThreshold={0.5}
+        refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={refresh} />}
+      />
+      <IssueActionsSheet issue={menuIssue} onDismiss={() => setMenuIssue(null)} />
+    </>
   );
 }
 

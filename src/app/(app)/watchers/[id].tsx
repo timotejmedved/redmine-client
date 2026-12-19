@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert } from 'react-native';
 
-import { FootnoteText } from '@/components/form';
+import { FootnoteText, FormGroup } from '@/components/form';
 import { SheetHeader } from '@/components/sheet-header';
 import { ErrorView, LoadingView } from '@/components/state-views';
 import { useAsync } from '@/hooks/use-async';
@@ -76,7 +76,7 @@ export default function WatchersScreen() {
     <>
       <SheetHeader title={`Watchers of #${issueId}`} onCancel={close} onDone={close} doneLabel="Done" />
       <Host style={{ flex: 1 }}>
-        <FieldGroup>
+        <FormGroup>
           <FieldGroup.Section>
             {data.people.map((person) => (
               <Switch
@@ -95,7 +95,7 @@ export default function WatchersScreen() {
               </FootnoteText>
             </FieldGroup.SectionFooter>
           </FieldGroup.Section>
-        </FieldGroup>
+        </FormGroup>
       </Host>
     </>
   );

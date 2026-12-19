@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert } from 'react-native';
 
-import { FieldRow, FootnoteText } from '@/components/form';
+import { FieldRow, FootnoteText, FormGroup } from '@/components/form';
 import { SheetHeader } from '@/components/sheet-header';
 import { useSession } from '@/lib/auth';
 import { notifyIssuesChanged } from '@/lib/events';
@@ -68,7 +68,7 @@ export default function AddRelationScreen() {
         doneLabel="Add"
       />
       <Host style={{ flex: 1 }}>
-        <FieldGroup>
+        <FormGroup>
           <FieldGroup.Section>
             <FieldRow label={`#${issueId}`}>
               <Picker<RelationType> selectedValue={type} onValueChange={setType}>
@@ -99,7 +99,7 @@ export default function AddRelationScreen() {
               </FootnoteText>
             </FieldGroup.SectionFooter>
           </FieldGroup.Section>
-        </FieldGroup>
+        </FormGroup>
       </Host>
     </>
   );

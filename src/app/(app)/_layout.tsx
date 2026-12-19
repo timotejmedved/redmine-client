@@ -1,10 +1,41 @@
 import { Stack, useNavigation } from 'expo-router';
 import { useEffect, useState } from 'react';
+import { Platform } from 'react-native';
 
 import { AppIntegrations } from '@/components/app-integrations';
 import { useSession } from '@/lib/auth';
 import { MetadataProvider } from '@/lib/metadata';
 import { TimerProvider } from '@/lib/timer';
+
+/**
+ * Options for the screens opened over the app (forms and pickers). They draw
+ * their own <SheetHeader>, so the native header is hidden.
+ *
+ * iOS: a native form sheet with the given detents (native bar buttons don't
+ * render in sheets, hence the custom header).
+ *
+ * Android: a full-screen dialog, Material's pattern for forms. A bottom sheet
+ * there fights the Compose form inside it for vertical drags (so the form often
+ * won't scroll), leaves the part below a partial detent unreachable, and isn't
+ * moved above the keyboard when it's full height.
+ */
+function sheet(title: string, detents: number[]) {
+  if (Platform.OS === 'android') {
+    return {
+      presentation: 'modal',
+      animation: 'slide_from_bottom',
+      title,
+      headerShown: false,
+    } as const;
+  }
+  return {
+    presentation: 'formSheet',
+    title,
+    sheetAllowedDetents: detents,
+    sheetGrabberVisible: true,
+    headerShown: false,
+  } as const;
+}
 
 export default function AppLayout() {
   const { accountId } = useSession();
@@ -43,94 +74,14 @@ export default function AppLayout() {
         <AppIntegrations />
         <Stack>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen
-            name="new-issue"
-            options={{
-              presentation: 'formSheet',
-              title: 'New Issue',
-              sheetAllowedDetents: [1],
-              sheetGrabberVisible: true,
-              // Sheets draw their own <SheetHeader>: native bar buttons don't render in them.
-              headerShown: false,
-            }}
-          />
-          <Stack.Screen
-            name="edit-issue/[id]"
-            options={{
-              presentation: 'formSheet',
-              title: 'Edit Issue',
-              sheetAllowedDetents: [0.75, 1],
-              sheetGrabberVisible: true,
-              // Sheets draw their own <SheetHeader>: native bar buttons don't render in them.
-              headerShown: false,
-            }}
-          />
-          <Stack.Screen
-            name="comment/[id]"
-            options={{
-              presentation: 'formSheet',
-              title: 'Add Comment',
-              sheetAllowedDetents: [0.5, 1],
-              sheetGrabberVisible: true,
-              // Sheets draw their own <SheetHeader>: native bar buttons don't render in them.
-              headerShown: false,
-            }}
-          />
-          <Stack.Screen
-            name="watchers/[id]"
-            options={{
-              presentation: 'formSheet',
-              title: 'Watchers',
-              sheetAllowedDetents: [0.75, 1],
-              sheetGrabberVisible: true,
-              // Sheets draw their own <SheetHeader>: native bar buttons don't render in them.
-              headerShown: false,
-            }}
-          />
-          <Stack.Screen
-            name="add-relation/[id]"
-            options={{
-              presentation: 'formSheet',
-              title: 'Add Related Issue',
-              sheetAllowedDetents: [0.5, 1],
-              sheetGrabberVisible: true,
-              // Sheets draw their own <SheetHeader>: native bar buttons don't render in them.
-              headerShown: false,
-            }}
-          />
-          <Stack.Screen
-            name="accounts"
-            options={{
-              presentation: 'formSheet',
-              title: 'Accounts',
-              sheetAllowedDetents: [0.5, 1],
-              sheetGrabberVisible: true,
-              // Sheets draw their own <SheetHeader>: native bar buttons don't render in them.
-              headerShown: false,
-            }}
-          />
-          <Stack.Screen
-            name="add-account"
-            options={{
-              presentation: 'formSheet',
-              title: 'Add Account',
-              sheetAllowedDetents: [1],
-              sheetGrabberVisible: true,
-              // Sheets draw their own <SheetHeader>: native bar buttons don't render in them.
-              headerShown: false,
-            }}
-          />
-          <Stack.Screen
-            name="log-time"
-            options={{
-              presentation: 'formSheet',
-              title: 'Log Time',
-              sheetAllowedDetents: [0.75, 1],
-              sheetGrabberVisible: true,
-              // Sheets draw their own <SheetHeader>: native bar buttons don't render in them.
-              headerShown: false,
-            }}
-          />
+          <Stack.Screen name="new-issue" options={sheet('New Issue', [1])} />
+          <Stack.Screen name="edit-issue/[id]" options={sheet('Edit Issue', [0.75, 1])} />
+          <Stack.Screen name="comment/[id]" options={sheet('Add Comment', [0.5, 1])} />
+          <Stack.Screen name="watchers/[id]" options={sheet('Watchers', [0.75, 1])} />
+          <Stack.Screen name="add-relation/[id]" options={sheet('Add Related Issue', [0.5, 1])} />
+          <Stack.Screen name="accounts" options={sheet('Accounts', [0.5, 1])} />
+          <Stack.Screen name="add-account" options={sheet('Add Account', [1])} />
+          <Stack.Screen name="log-time" options={sheet('Log Time', [0.75, 1])} />
         </Stack>
       </TimerProvider>
     </MetadataProvider>

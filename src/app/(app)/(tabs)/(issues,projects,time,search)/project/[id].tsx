@@ -1,3 +1,4 @@
+import AddIcon from '@expo/material-symbols/add.xml';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
@@ -24,6 +25,7 @@ export default function ProjectScreen() {
         {toolbarButton({
           key: 'new',
           sf: 'plus',
+          md: AddIcon,
           label: 'New Issue',
           onPress: () =>
             router.push({ pathname: '/new-issue', params: { projectId: String(projectId) } }),

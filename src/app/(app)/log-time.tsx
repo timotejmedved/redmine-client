@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert } from 'react-native';
 
-import { DestructiveButton, FieldRow, FootnoteText, ValueRow } from '@/components/form';
+import { DestructiveButton, FieldRow, FootnoteText, FormGroup, ValueRow } from '@/components/form';
 import { SheetHeader } from '@/components/sheet-header';
 import { ErrorView, LoadingView } from '@/components/state-views';
 import { useAsync } from '@/hooks/use-async';
@@ -216,7 +216,7 @@ function TimeEntryForm({
       />
 
       <Host style={{ flex: 1 }}>
-        <FieldGroup>
+        <FormGroup>
           <FieldGroup.Section>
             {issue ? (
               <ValueRow label={`#${issue.id}`} value={issue.subject} />
@@ -292,7 +292,7 @@ function TimeEntryForm({
               <DestructiveButton label="Discard Timer" onPress={confirmDiscardTimer} />
             </FieldGroup.Section>
           ) : null}
-        </FieldGroup>
+        </FormGroup>
       </Host>
     </>
   );

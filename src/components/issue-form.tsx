@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Alert } from 'react-native';
 
 import { DateField } from '@/components/date-field';
-import { AttachmentsSection, FieldRow, FootnoteText } from '@/components/form';
+import { AttachmentsSection, FieldRow, FootnoteText, FormGroup } from '@/components/form';
 import { SheetHeader } from '@/components/sheet-header';
 import { useAsync } from '@/hooks/use-async';
 import { useUploads } from '@/lib/attachments';
@@ -184,7 +184,7 @@ export function IssueForm({ issue, initial, projects, onSubmit }: Props) {
       />
 
       <Host style={{ flex: 1 }}>
-        <FieldGroup>
+        <FormGroup>
           <FieldGroup.Section>
             {projects ? (
               <FieldRow label="Project">
@@ -347,7 +347,7 @@ export function IssueForm({ issue, initial, projects, onSubmit }: Props) {
               />
             </FieldGroup.Section>
           ) : null}
-        </FieldGroup>
+        </FormGroup>
       </Host>
     </>
   );

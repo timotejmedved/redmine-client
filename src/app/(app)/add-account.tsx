@@ -1,6 +1,7 @@
-import { FieldGroup, Host } from '@expo/ui';
+import { Host } from '@expo/ui';
 import { router } from 'expo-router';
 
+import { FormGroup } from '@/components/form';
 import { SheetHeader } from '@/components/sheet-header';
 import { SignInForm } from '@/components/sign-in-form';
 
@@ -14,14 +15,14 @@ export default function AddAccountScreen() {
     <>
       <SheetHeader title="Add Account" onCancel={() => router.back()} />
       <Host style={{ flex: 1 }}>
-        <FieldGroup>
+        <FormGroup>
           <SignInForm
             onSignedIn={({ reopened }) => {
               // Signed in again to the account that's already open: nothing closed the sheet.
               if (!reopened) router.back();
             }}
           />
-        </FieldGroup>
+        </FormGroup>
       </Host>
     </>
   );

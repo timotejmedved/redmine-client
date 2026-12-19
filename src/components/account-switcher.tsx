@@ -12,6 +12,8 @@ import type { User } from '@/lib/redmine/types';
 import { serverLabel, timerKey } from '@/lib/session-store';
 import { useTimer, type RunningTimer } from '@/lib/timer';
 
+const ANDROID = Platform.OS === 'android';
+
 /** What an avatar needs: enough to pick its color and letters, saved or live. */
 type AvatarSubject = { id: string; baseUrl: string; user?: Pick<User, 'firstname' | 'lastname' | 'login'> };
 
@@ -75,7 +77,7 @@ export function accountToolbar(subject: AvatarSubject) {
           accessibilityRole="button"
           accessibilityLabel="Accounts"
           accessibilityHint={`Signed in${name ? ` as ${name}` : ''} to ${serverLabel(subject.baseUrl)}`}
-          style={({ pressed }) => pressed && styles.pressed}>
+          style={({ pressed }) => [ANDROID && styles.androidAvatar, pressed && styles.pressed]}>
           <AccountAvatar account={subject} size={32} />
         </Pressable>
       </Stack.Toolbar.View>
@@ -179,6 +181,9 @@ const styles = StyleSheet.create({
   avatar: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   initials: { color: 'white', fontWeight: '600' },
   pressed: { opacity: 0.6 },
+  // The Material top app bar puts the title right after the left toolbar's content
+  // with no gap of its own (iOS centers or separates them), so give the avatar room.
+  androidAvatar: { paddingEnd: Spacing.four },
   subtitle: {
     flexDirection: 'row',
     alignItems: 'center',

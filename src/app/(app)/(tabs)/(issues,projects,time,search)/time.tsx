@@ -1,3 +1,4 @@
+import AddIcon from '@expo/material-symbols/add.xml';
 import { Stack, router } from 'expo-router';
 import { useMemo } from 'react';
 import { RefreshControl, SectionList, StyleSheet, Text, View } from 'react-native';
@@ -57,7 +58,7 @@ export default function TimeScreen() {
       <Stack.Title large>Time</Stack.Title>
       {accountHeader.toolbar}
       <Stack.Toolbar placement="right">
-        {toolbarButton({ sf: 'plus', label: 'Log Time', onPress: () => router.push('/log-time') })}
+        {toolbarButton({ sf: 'plus', md: AddIcon, label: 'Log Time', onPress: () => router.push('/log-time') })}
       </Stack.Toolbar>
       <SectionList
         style={{ backgroundColor: palette.background }}

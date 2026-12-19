@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert } from 'react-native';
 
-import { AttachmentsSection, FootnoteText } from '@/components/form';
+import { AttachmentsSection, FootnoteText, FormGroup } from '@/components/form';
 import { SheetHeader } from '@/components/sheet-header';
 import { useUploads } from '@/lib/attachments';
 import { useSession } from '@/lib/auth';
@@ -52,7 +52,7 @@ export default function CommentScreen() {
         doneLabel="Send"
       />
       <Host style={{ flex: 1 }}>
-        <FieldGroup>
+        <FormGroup>
           <FieldGroup.Section>
             <TextInput
               placeholder="Write a comment…"
@@ -71,7 +71,7 @@ export default function CommentScreen() {
             </FieldGroup.SectionFooter>
           </FieldGroup.Section>
           <AttachmentsSection uploads={uploads} />
-        </FieldGroup>
+        </FormGroup>
       </Host>
     </>
   );

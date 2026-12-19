@@ -1,7 +1,7 @@
 import { Button, FieldGroup, Host } from '@expo/ui';
 import { Stack, router } from 'expo-router';
 
-import { FootnoteText } from '@/components/form';
+import { FootnoteText, FormGroup } from '@/components/form';
 import { SignInForm } from '@/components/sign-in-form';
 import { APP_INFO } from '@/constants/app-info';
 
@@ -10,7 +10,7 @@ export default function SignInScreen() {
     <>
       <Stack.Title large>{APP_INFO.appName}</Stack.Title>
       <Host style={{ flex: 1 }}>
-        <FieldGroup>
+        <FormGroup>
           <SignInForm />
           <FieldGroup.Section>
             <Button
@@ -27,7 +27,7 @@ export default function SignInScreen() {
               <FootnoteText>{`${APP_INFO.appName} by Deltok.si`}</FootnoteText>
             </FieldGroup.SectionFooter>
           </FieldGroup.Section>
-        </FieldGroup>
+        </FormGroup>
       </Host>
     </>
   );

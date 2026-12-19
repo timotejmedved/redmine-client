@@ -1,6 +1,15 @@
 import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View, type ColorValue } from 'react-native';
+import {
+  ActivityIndicator,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type ColorValue,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { SFSymbol } from 'sf-symbols-typescript';
 
 import { Spacing, usePalette } from '@/constants/theme';
@@ -23,7 +32,8 @@ type Props = {
 /**
  * Header for formSheet screens: ✕, title, ✓. Drawn in the sheet's content because
  * native header bar buttons don't show up in sheets, so the routes using this hide
- * the native header (`headerShown: false`).
+ * the native header (`headerShown: false`). On Android these routes are full-screen
+ * dialogs (see `sheet()` in app/(app)/_layout.tsx), so it clears the status bar.
  */
 export function SheetHeader({
   title,
@@ -35,10 +45,11 @@ export function SheetHeader({
   doneLabel = 'Save',
 }: Props) {
   const palette = usePalette();
+  const { top } = useSafeAreaInsets();
   const doneEnabled = !doneDisabled && !busy;
 
   return (
-    <View style={styles.bar}>
+    <View style={[styles.bar, Platform.OS === 'android' && { paddingTop: top + Spacing.two }]}>
       <CircleButton
         icon={{ ios: 'xmark', android: 'close', web: 'close' }}
         label="Cancel"
