@@ -41,6 +41,10 @@
     },
     "android": {
       "package": "si.deltok.redmineclient",
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "com.google.android.gms.permission.AD_ID"
+      ],
       "adaptiveIcon": {
         "backgroundColor": "#1A5EF9",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
