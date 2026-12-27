@@ -4,6 +4,12 @@ import { TimerAccessory } from '@/components/timer-accessory';
 import { useTimer } from '@/lib/timer';
 
 /**
+ * The tab to open after signing in. Without it Expo Router picks the group with
+ * the shortest name, which is (time).
+ */
+export const unstable_settings = { anchor: '(issues)' };
+
+/**
  * System tab bar: UITabBar with Liquid Glass on iOS 26+ (minimizes on scroll),
  * Material 3 navigation bar on Android. A running timer shows as the bottom
  * accessory on iOS 26+.

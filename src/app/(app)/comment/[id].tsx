@@ -1,11 +1,13 @@
-import { FieldGroup, Host, Switch, TextInput } from '@expo/ui';
+import { FieldGroup, Host, Switch } from '@expo/ui';
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert } from 'react-native';
 
-import { AttachmentsSection, FootnoteText, FormGroup } from '@/components/form';
+import { AttachmentsSection, FootnoteText } from '@/components/form';
+import { FormGroup } from '@/components/form-group';
 import { SheetHeader } from '@/components/sheet-header';
+import { TextInput } from '@/components/text-input';
 import { useUploads } from '@/lib/attachments';
 import { useSession } from '@/lib/auth';
 import { notifyIssuesChanged } from '@/lib/events';

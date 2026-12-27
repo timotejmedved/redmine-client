@@ -66,7 +66,7 @@ export function SheetHeader({
           onPress={onDone}
           disabled={!doneEnabled}
           busy={busy}
-          iconColor={doneEnabled ? 'white' : palette.tertiaryLabel}
+          iconColor={doneEnabled ? palette.onTint : palette.tertiaryLabel}
           tint={doneEnabled ? palette.tint : undefined}
         />
       ) : (

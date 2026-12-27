@@ -6,6 +6,7 @@ import { Alert, AppState, Linking, Platform } from 'react-native';
 
 import { useAccountRows } from '@/components/account-switcher';
 import { DestructiveButton, FootnoteText, ValueRow } from '@/components/form';
+import { FormGroup } from '@/components/form-group';
 import { APP_INFO, filled } from '@/constants/app-info';
 import { accountTitle, displayName, useAuth, useSession } from '@/lib/auth';
 import {
@@ -55,7 +56,7 @@ export default function AccountScreen() {
     <>
       <Stack.Title large>Account</Stack.Title>
       <Host style={{ flex: 1 }}>
-        <FieldGroup>
+        <FormGroup aboveTabBar>
           <AccountsSection />
 
           <FieldGroup.Section title="Signed In As">
@@ -141,7 +142,7 @@ export default function AccountScreen() {
               </FootnoteText>
             </FieldGroup.SectionFooter>
           </FieldGroup.Section>
-        </FieldGroup>
+        </FormGroup>
       </Host>
     </>
   );

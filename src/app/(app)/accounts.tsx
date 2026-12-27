@@ -2,7 +2,8 @@ import { Button, FieldGroup, Host } from '@expo/ui';
 import { router } from 'expo-router';
 
 import { useAccountRows } from '@/components/account-switcher';
-import { FootnoteText, FormGroup } from '@/components/form';
+import { FootnoteText } from '@/components/form';
+import { FormGroup } from '@/components/form-group';
 import { SheetHeader } from '@/components/sheet-header';
 import { useAuth } from '@/lib/auth';
 

@@ -14,6 +14,8 @@ export type Palette = {
   cell: ColorValue;
   separator: ColorValue;
   tint: ColorValue;
+  /** Icons and text on a `tint` background. */
+  onTint: ColorValue;
   red: ColorValue;
   green: ColorValue;
   orange: ColorValue;
@@ -34,6 +36,7 @@ const ios: Palette | null =
         cell: PlatformColor('secondarySystemGroupedBackground'),
         separator: PlatformColor('separator'),
         tint: PlatformColor('systemBlue'),
+        onTint: 'white',
         red: PlatformColor('systemRed'),
         green: PlatformColor('systemGreen'),
         orange: PlatformColor('systemOrange'),
@@ -51,6 +54,7 @@ const androidLight: Palette = {
   cell: '#FFFFFF',
   separator: '#C7C5D0',
   tint: '#3D5AFE',
+  onTint: '#FFFFFF',
   red: '#BA1A1A',
   green: '#1E8E3E',
   orange: '#E37400',
@@ -67,6 +71,7 @@ const androidDark: Palette = {
   cell: '#1F1F23',
   separator: '#46464F',
   tint: '#B9C3FF',
+  onTint: '#1B1B1F',
   red: '#FFB4AB',
   green: '#81C995',
   orange: '#FDD663',

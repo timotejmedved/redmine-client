@@ -1,7 +1,8 @@
 import { Button, FieldGroup, Host } from '@expo/ui';
 import { Stack, router } from 'expo-router';
 
-import { FootnoteText, FormGroup } from '@/components/form';
+import { FootnoteText } from '@/components/form';
+import { FormGroup } from '@/components/form-group';
 import { SignInForm } from '@/components/sign-in-form';
 import { APP_INFO } from '@/constants/app-info';
 

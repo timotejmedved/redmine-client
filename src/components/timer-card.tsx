@@ -40,8 +40,8 @@ export function TimerCard({ showIssue = true }: { showIssue?: boolean }) {
             { backgroundColor: palette.tint },
             pressed && styles.pressed,
           ]}>
-          <SymbolView name={{ ios: 'stop.fill', android: 'stop', web: 'stop' }} size={14} tintColor="white" />
-          <Text style={[styles.buttonText, { color: 'white' }]}>Stop & Log</Text>
+          <SymbolView name={{ ios: 'stop.fill', android: 'stop', web: 'stop' }} size={14} tintColor={palette.onTint} />
+          <Text style={[styles.buttonText, { color: palette.onTint }]}>Stop & Log</Text>
         </Pressable>
         <Pressable
           onPress={discard}

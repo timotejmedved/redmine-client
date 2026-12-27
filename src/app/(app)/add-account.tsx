@@ -1,7 +1,7 @@
 import { Host } from '@expo/ui';
 import { router } from 'expo-router';
 
-import { FormGroup } from '@/components/form';
+import { FormGroup } from '@/components/form-group';
 import { SheetHeader } from '@/components/sheet-header';
 import { SignInForm } from '@/components/sign-in-form';
 

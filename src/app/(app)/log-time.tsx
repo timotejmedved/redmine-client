@@ -1,12 +1,15 @@
-import { FieldGroup, Host, Picker, TextInput } from '@expo/ui';
+import { FieldGroup, Host } from '@expo/ui';
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert } from 'react-native';
 
-import { DestructiveButton, FieldRow, FootnoteText, FormGroup, ValueRow } from '@/components/form';
+import { DestructiveButton, FieldRow, FootnoteText, ValueRow } from '@/components/form';
+import { FormGroup } from '@/components/form-group';
+import { Picker } from '@/components/picker';
 import { SheetHeader } from '@/components/sheet-header';
 import { ErrorView, LoadingView } from '@/components/state-views';
+import { TextInput } from '@/components/text-input';
 import { useAsync } from '@/hooks/use-async';
 import { useSession } from '@/lib/auth';
 import { notifyIssuesChanged, notifyTimeEntriesChanged } from '@/lib/events';

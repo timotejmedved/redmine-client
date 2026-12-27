@@ -4,7 +4,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert } from 'react-native';
 
-import { FootnoteText, FormGroup } from '@/components/form';
+import { FootnoteText } from '@/components/form';
+import { FormGroup } from '@/components/form-group';
 import { SheetHeader } from '@/components/sheet-header';
 import { ErrorView, LoadingView } from '@/components/state-views';
 import { useAsync } from '@/hooks/use-async';

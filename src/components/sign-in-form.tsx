@@ -1,4 +1,4 @@
-import { Button, FieldGroup, Picker, Text, TextInput } from '@expo/ui';
+import { Button, FieldGroup, Text } from '@expo/ui';
 import { fillMaxWidth } from '@expo/ui/jetpack-compose/modifiers';
 import {
   controlSize,
@@ -11,6 +11,8 @@ import { useState } from 'react';
 import { Alert, Platform } from 'react-native';
 
 import { FootnoteText } from '@/components/form';
+import { Picker } from '@/components/picker';
+import { TextInput } from '@/components/text-input';
 import { useAuth, type SignInResult } from '@/lib/auth';
 
 type Method = 'apiKey' | 'password';

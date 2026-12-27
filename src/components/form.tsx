@@ -2,9 +2,8 @@ import { Button, FieldGroup, Row, Spacer, Text } from '@expo/ui';
 import { foregroundStyle } from '@expo/ui/swift-ui/modifiers';
 import type { ReactNode } from 'react';
 import { Platform, useColorScheme } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useKeyboardHeight } from '@/hooks/use-keyboard-height';
+import { usePalette } from '@/constants/theme';
 import type { useUploads } from '@/lib/attachments';
 import { formatBytes } from '@/lib/format';
 
@@ -14,21 +13,6 @@ function useSecondaryText() {
   return Platform.OS === 'ios'
     ? { modifiers: [foregroundStyle({ type: 'hierarchical', style: 'secondary' })] }
     : { textStyle: { color: dark ? '#C7C5D0' : '#46464F' } };
-}
-
-/**
- * The <FieldGroup> of a form screen that reaches the bottom of the window (the
- * sheets and sign-in). On Android, where the app draws edge to edge, it keeps
- * its rows above the keyboard and the navigation bar: without this the keyboard
- * covers the bottom fields and the list can't scroll them out from under it.
- * Not for tab screens, whose bottom edge already sits on the tab bar.
- */
-export function FormGroup({ children }: { children: ReactNode }) {
-  const keyboard = useKeyboardHeight();
-  const { bottom } = useSafeAreaInsets();
-  // The keyboard's height already includes the navigation bar below it.
-  const style = Platform.OS === 'android' ? { paddingBottom: Math.max(keyboard, bottom) } : undefined;
-  return <FieldGroup style={style}>{children}</FieldGroup>;
 }
 
 /** A "Label ......... content" row inside a native FieldGroup section. */
@@ -63,6 +47,15 @@ export function FootnoteText({ children }: { children: string }) {
 }
 
 export function DestructiveButton({ label, onPress }: { label: string; onPress: () => void }) {
+  const palette = usePalette();
+  // foregroundStyle is SwiftUI's; on Android the color goes on the label itself.
+  if (Platform.OS === 'android') {
+    return (
+      <Button variant="text" onPress={onPress}>
+        <Text textStyle={{ color: palette.red as string }}>{label}</Text>
+      </Button>
+    );
+  }
   return (
     <Button
       variant="text"
